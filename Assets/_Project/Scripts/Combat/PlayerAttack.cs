@@ -18,9 +18,16 @@ public class PlayerAttack : MonoBehaviour
     private float hitboxTimer;
     private bool attackPressed;
     private int swingFacing = 1;
+    private bool swingHasHit;
 
     public bool IsAttacking => hitboxTimer > 0f;
     public int SwingCount { get; private set; }
+
+    /// <summary>When true, attack presses are ignored (for example while healing).</summary>
+    public bool InputLocked { get; set; }
+
+    /// <summary>Raised at most once per swing, the first time that swing lands a hit.</summary>
+    public event System.Action SwingHit;
 
     private void Awake()
     {
@@ -73,7 +80,10 @@ public class PlayerAttack : MonoBehaviour
         if (attackPressed)
         {
             attackPressed = false;
-            TryStartSwing();
+            if (!InputLocked)
+            {
+                TryStartSwing();
+            }
         }
     }
 
@@ -86,6 +96,7 @@ public class PlayerAttack : MonoBehaviour
 
         // Lock facing for the whole swing so turning mid-swing cannot flip the hitbox.
         swingFacing = movement.Facing;
+        swingHasHit = false;
         cooldownTimer = attackCooldown;
         hitboxTimer = hitboxDuration;
         SwingCount++;
@@ -104,9 +115,11 @@ public class PlayerAttack : MonoBehaviour
                 dummy = hits[i].GetComponentInParent<DummyTarget>();
             }
 
-            if (dummy != null)
+            if (dummy != null && dummy.ReceiveHit(swingFacing) && !swingHasHit)
             {
-                dummy.ReceiveHit(swingFacing);
+                // One landed swing = one SwingHit, however many frames the hitbox overlaps.
+                swingHasHit = true;
+                SwingHit?.Invoke();
             }
         }
     }
