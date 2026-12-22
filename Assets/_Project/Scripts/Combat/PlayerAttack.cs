@@ -1,0 +1,137 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(PlayerMovement))]
+public class PlayerAttack : MonoBehaviour
+{
+    [Header("Attack")]
+    [SerializeField] private float attackCooldown = 0.35f;
+    [SerializeField] private float hitboxDuration = 0.1f;
+    [SerializeField] private Vector2 hitboxSize = new Vector2(0.95f, 1.2f);
+    [SerializeField] private float hitboxOffset = 0.72f;
+    [SerializeField] private LayerMask hitMask = ~0;
+
+    private PlayerMovement movement;
+    private PlayerInput playerInput;
+    private InputAction attackAction;
+    private float cooldownTimer;
+    private float hitboxTimer;
+    private bool attackPressed;
+
+    public bool IsAttacking => hitboxTimer > 0f;
+    public int SwingCount { get; private set; }
+
+    private void Awake()
+    {
+        movement = GetComponent<PlayerMovement>();
+        playerInput = GetComponent<PlayerInput>();
+    }
+
+    private void OnEnable()
+    {
+        CacheAttackAction();
+    }
+
+    public void OnAttack(InputValue value)
+    {
+        if (value.isPressed)
+        {
+            attackPressed = true;
+        }
+    }
+
+    private void Update()
+    {
+        CacheAttackAction();
+        if (attackAction != null && attackAction.WasPressedThisFrame())
+        {
+            attackPressed = true;
+        }
+
+        if (cooldownTimer > 0f)
+        {
+            cooldownTimer -= Time.deltaTime;
+        }
+
+        if (hitboxTimer > 0f)
+        {
+            hitboxTimer -= Time.deltaTime;
+            ResolveHits();
+        }
+
+        if (attackPressed)
+        {
+            attackPressed = false;
+            TryStartSwing();
+        }
+    }
+
+    private void TryStartSwing()
+    {
+        if (cooldownTimer > 0f)
+        {
+            return;
+        }
+
+        cooldownTimer = attackCooldown;
+        hitboxTimer = hitboxDuration;
+        SwingCount++;
+        ResolveHits();
+    }
+
+    private void ResolveHits()
+    {
+        Vector2 center = GetHitboxCenter();
+        Collider2D[] hits = Physics2D.OverlapBoxAll(center, hitboxSize, 0f, hitMask);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            DummyTarget dummy = hits[i].GetComponent<DummyTarget>();
+            if (dummy == null)
+            {
+                dummy = hits[i].GetComponentInParent<DummyTarget>();
+            }
+
+            if (dummy != null)
+            {
+                dummy.ReceiveHit(movement.Facing);
+            }
+        }
+    }
+
+    private Vector2 GetHitboxCenter()
+    {
+        return (Vector2)transform.position + new Vector2(hitboxOffset * movement.Facing, 0f);
+    }
+
+    private void CacheAttackAction()
+    {
+        if (attackAction != null)
+        {
+            return;
+        }
+
+        if (playerInput == null)
+        {
+            playerInput = GetComponent<PlayerInput>();
+        }
+
+        if (playerInput != null && playerInput.actions != null)
+        {
+            attackAction = playerInput.actions.FindAction("Attack");
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        int facing = 1;
+        PlayerMovement playerMovement = movement != null ? movement : GetComponent<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            facing = playerMovement.Facing;
+        }
+
+        Gizmos.color = Color.red;
+        Vector2 center = (Vector2)transform.position + new Vector2(hitboxOffset * facing, 0f);
+        Gizmos.DrawWireCube(center, hitboxSize);
+    }
+}

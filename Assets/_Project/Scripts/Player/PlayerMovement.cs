@@ -31,6 +31,9 @@ public class PlayerMovement : MonoBehaviour
     private bool jumpLockUntilAirborne;
     private float coyoteTimer;
     private float jumpBufferTimer;
+    private Transform facingMarker;
+
+    public int Facing { get; private set; } = 1;
 
     private void Awake()
     {
@@ -45,6 +48,9 @@ public class PlayerMovement : MonoBehaviour
                 groundCheck = foundCheck;
             }
         }
+
+        EnsureFacingMarker();
+        ApplyFacingVisual();
     }
 
     private void OnEnable()
@@ -122,6 +128,15 @@ public class PlayerMovement : MonoBehaviour
         float horizontalInput =
             Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : 0f;
 
+        if (horizontalInput > 0f)
+        {
+            SetFacing(1);
+        }
+        else if (horizontalInput < 0f)
+        {
+            SetFacing(-1);
+        }
+
         rb.linearVelocity = new Vector2(
             horizontalInput * moveSpeed,
             rb.linearVelocity.y
@@ -198,6 +213,59 @@ public class PlayerMovement : MonoBehaviour
         {
             jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.fixedDeltaTime);
         }
+    }
+
+    private void SetFacing(int direction)
+    {
+        if (Facing == direction)
+        {
+            return;
+        }
+
+        Facing = direction;
+        ApplyFacingVisual();
+    }
+
+    private void EnsureFacingMarker()
+    {
+        Transform existing = transform.Find("FacingMarker");
+        if (existing != null)
+        {
+            facingMarker = existing;
+            return;
+        }
+
+        GameObject marker = new GameObject("FacingMarker");
+        marker.transform.SetParent(transform, false);
+        marker.transform.localScale = new Vector3(0.18f, 0.22f, 1f);
+
+        SpriteRenderer renderer = marker.AddComponent<SpriteRenderer>();
+        SpriteRenderer body = null;
+        Transform visual = transform.Find("Visual");
+        if (visual != null)
+        {
+            body = visual.GetComponent<SpriteRenderer>();
+        }
+
+        if (body != null)
+        {
+            renderer.sprite = body.sprite;
+            renderer.sharedMaterial = body.sharedMaterial;
+            renderer.sortingOrder = body.sortingOrder + 1;
+        }
+
+        renderer.color = new Color(0.95f, 0.82f, 0.28f, 1f);
+        facingMarker = marker.transform;
+    }
+
+    private void ApplyFacingVisual()
+    {
+        if (facingMarker == null)
+        {
+            return;
+        }
+
+        facingMarker.localPosition = new Vector3(0.48f * Facing, 0.08f, 0f);
     }
 
     private bool IsGrounded()
