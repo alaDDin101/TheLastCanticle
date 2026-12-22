@@ -17,6 +17,7 @@ public class PlayerAttack : MonoBehaviour
     private float cooldownTimer;
     private float hitboxTimer;
     private bool attackPressed;
+    private int swingFacing = 1;
 
     public bool IsAttacking => hitboxTimer > 0f;
     public int SwingCount { get; private set; }
@@ -73,6 +74,8 @@ public class PlayerAttack : MonoBehaviour
             return;
         }
 
+        // Lock facing for the whole swing so turning mid-swing cannot flip the hitbox.
+        swingFacing = movement.Facing;
         cooldownTimer = attackCooldown;
         hitboxTimer = hitboxDuration;
         SwingCount++;
@@ -93,14 +96,14 @@ public class PlayerAttack : MonoBehaviour
 
             if (dummy != null)
             {
-                dummy.ReceiveHit(movement.Facing);
+                dummy.ReceiveHit(swingFacing);
             }
         }
     }
 
     private Vector2 GetHitboxCenter()
     {
-        return (Vector2)transform.position + new Vector2(hitboxOffset * movement.Facing, 0f);
+        return (Vector2)transform.position + new Vector2(hitboxOffset * swingFacing, 0f);
     }
 
     private void CacheAttackAction()
@@ -127,7 +130,7 @@ public class PlayerAttack : MonoBehaviour
         PlayerMovement playerMovement = movement != null ? movement : GetComponent<PlayerMovement>();
         if (playerMovement != null)
         {
-            facing = playerMovement.Facing;
+            facing = IsAttacking ? swingFacing : playerMovement.Facing;
         }
 
         Gizmos.color = Color.red;
