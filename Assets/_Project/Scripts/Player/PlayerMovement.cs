@@ -9,6 +9,11 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Jump")]
     [SerializeField] private float jumpVelocity = 13.8f;
+    [SerializeField] [Range(0.05f, 1f)] private float jumpCutMultiplier = 0.45f;
+
+    [Header("Jump Feel")]
+    [SerializeField] private float coyoteTime = 0.1f;
+    [SerializeField] private float jumpBufferTime = 0.1f;
 
     [Header("Ground Detection")]
     [SerializeField] private Transform groundCheck;
@@ -16,12 +21,21 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float groundCheckRadius = 0.16f;
 
     private Rigidbody2D rb;
+    private PlayerInput playerInput;
+    private InputAction jumpAction;
     private Vector2 moveInput;
-    private bool jumpRequested;
+    private bool jumpHeld;
+    private bool jumpCutRequested;
+    private bool isJumping;
+    private bool jumpCutApplied;
+    private bool jumpLockUntilAirborne;
+    private float coyoteTimer;
+    private float jumpBufferTimer;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        playerInput = GetComponent<PlayerInput>();
 
         if (groundCheck == null)
         {
@@ -33,6 +47,11 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        CacheJumpAction();
+    }
+
     public void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
@@ -40,15 +59,64 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnJump(InputValue value)
     {
+        SetJumpHeld(value.isPressed);
+
         if (value.isPressed)
         {
-            jumpRequested = true;
+            jumpBufferTimer = jumpBufferTime;
+        }
+    }
+
+    private void Update()
+    {
+        CacheJumpAction();
+        if (jumpAction == null)
+        {
+            return;
+        }
+
+        // Poll hold state so a tap/release still cuts the jump even if
+        // PlayerInput only forwards the press callback.
+        SetJumpHeld(jumpAction.IsPressed());
+        if (jumpAction.WasPressedThisFrame())
+        {
+            jumpBufferTimer = jumpBufferTime;
+        }
+    }
+
+    private void SetJumpHeld(bool held)
+    {
+        if (jumpHeld && !held)
+        {
+            // Latch the release so a quick re-press cannot skip the jump cut.
+            jumpCutRequested = true;
+        }
+
+        jumpHeld = held;
+    }
+
+    private void CacheJumpAction()
+    {
+        if (jumpAction != null)
+        {
+            return;
+        }
+
+        if (playerInput == null)
+        {
+            playerInput = GetComponent<PlayerInput>();
+        }
+
+        if (playerInput != null && playerInput.actions != null)
+        {
+            jumpAction = playerInput.actions.FindAction("Jump");
         }
     }
 
     private void FixedUpdate()
     {
         bool isGrounded = IsGrounded();
+        UpdateCoyoteAndJumpLock(isGrounded);
 
         // Immediate horizontal movement and stopping.
         float horizontalInput =
@@ -59,16 +127,77 @@ public class PlayerMovement : MonoBehaviour
             rb.linearVelocity.y
         );
 
-        // Jump only when grounded. No mid-air jumps.
-        if (jumpRequested && isGrounded)
+        TryConsumeJump();
+        ApplyJumpCut();
+        TickJumpBuffer();
+    }
+
+    private void UpdateCoyoteAndJumpLock(bool isGrounded)
+    {
+        if (jumpLockUntilAirborne && !isGrounded)
         {
-            rb.linearVelocity = new Vector2(
-                rb.linearVelocity.x,
-                jumpVelocity
-            );
+            jumpLockUntilAirborne = false;
         }
 
-        jumpRequested = false;
+        if (isGrounded && !jumpLockUntilAirborne)
+        {
+            coyoteTimer = coyoteTime;
+            isJumping = false;
+            jumpCutApplied = false;
+        }
+        else
+        {
+            coyoteTimer = Mathf.Max(0f, coyoteTimer - Time.fixedDeltaTime);
+        }
+    }
+
+    private void TryConsumeJump()
+    {
+        bool canJump = coyoteTimer > 0f;
+        if (jumpBufferTimer <= 0f || !canJump)
+        {
+            return;
+        }
+
+        rb.linearVelocity = new Vector2(
+            rb.linearVelocity.x,
+            jumpVelocity
+        );
+
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        isJumping = true;
+        jumpCutApplied = false;
+        jumpCutRequested = !jumpHeld;
+        jumpLockUntilAirborne = true;
+    }
+
+    private void ApplyJumpCut()
+    {
+        // Cut only once, and only while rising from a jump.
+        if (!isJumping || jumpCutApplied || !jumpCutRequested)
+        {
+            return;
+        }
+
+        if (rb.linearVelocity.y <= 0f)
+        {
+            return;
+        }
+
+        rb.linearVelocity = new Vector2(
+            rb.linearVelocity.x,
+            rb.linearVelocity.y * jumpCutMultiplier
+        );
+        jumpCutApplied = true;
+    }
+
+    private void TickJumpBuffer()
+    {
+        if (jumpBufferTimer > 0f)
+        {
+            jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.fixedDeltaTime);
+        }
     }
 
     private bool IsGrounded()

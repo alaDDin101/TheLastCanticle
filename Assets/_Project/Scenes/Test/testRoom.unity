@@ -428,6 +428,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 8
   jumpVelocity: 13.8
+  jumpCutMultiplier: 0.45
+  coyoteTime: 0.1
+  jumpBufferTime: 0.1
   groundCheck: {fileID: 1028104286}
   groundLayer:
     serializedVersion: 2
