@@ -22,8 +22,7 @@ public class DamageZone : MonoBehaviour
     private void Awake()
     {
         zoneCollider = GetComponent<Collider2D>();
-        filter = new ContactFilter2D();
-        filter.NoFilter();
+        filter = ContactFilter2D.noFilter;
     }
 
     private void FixedUpdate()
