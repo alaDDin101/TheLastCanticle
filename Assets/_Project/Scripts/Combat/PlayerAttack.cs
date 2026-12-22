@@ -33,6 +33,16 @@ public class PlayerAttack : MonoBehaviour
         CacheAttackAction();
     }
 
+    /// <summary>
+    /// Drops any swing in progress and attack presses buffered while control was off.
+    /// </summary>
+    public void ResetForRespawn()
+    {
+        attackPressed = false;
+        cooldownTimer = 0f;
+        hitboxTimer = 0f;
+    }
+
     public void OnAttack(InputValue value)
     {
         if (value.isPressed)

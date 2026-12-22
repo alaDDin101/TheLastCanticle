@@ -58,6 +58,20 @@ public class PlayerMovement : MonoBehaviour
         CacheJumpAction();
     }
 
+    /// <summary>
+    /// Clears jump/coyote state so input buffered while control was off
+    /// (for example during death) cannot fire on respawn.
+    /// </summary>
+    public void ResetForRespawn()
+    {
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        isJumping = false;
+        jumpCutApplied = false;
+        jumpCutRequested = false;
+        jumpLockUntilAirborne = false;
+    }
+
     public void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
