@@ -39,6 +39,8 @@ public class PlayerHealth : MonoBehaviour
     public int RespawnCount { get; private set; }
 
     public event System.Action<int, int> HealthChanged;
+    /// <summary>Raised once for every hit that lands (including the lethal one), before Died.</summary>
+    public event System.Action Damaged;
     public event System.Action Died;
     public event System.Action Respawned;
 
@@ -95,6 +97,7 @@ public class PlayerHealth : MonoBehaviour
         HitsTaken++;
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
+        Damaged?.Invoke();
 
         if (CurrentHealth <= 0)
         {
@@ -105,6 +108,22 @@ public class PlayerHealth : MonoBehaviour
             invincibilityTimer = invincibilityDuration;
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Restores up to <paramref name="amount"/> health, never above max.
+    /// Returns true if any health was actually restored.
+    /// </summary>
+    public bool Heal(int amount)
+    {
+        if (amount <= 0 || isDead || CurrentHealth >= maxHealth)
+        {
+            return false;
+        }
+
+        CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
+        HealthChanged?.Invoke(CurrentHealth, maxHealth);
         return true;
     }
 

@@ -32,8 +32,15 @@ public class PlayerMovement : MonoBehaviour
     private float coyoteTimer;
     private float jumpBufferTimer;
     private Transform facingMarker;
+    private SpriteRenderer bodyRenderer;
 
     public int Facing { get; private set; } = 1;
+
+    /// <summary>
+    /// When true the player stands still: no horizontal movement, no turning, no jumping
+    /// (for example while healing). Gravity still applies.
+    /// </summary>
+    public bool InputLocked { get; set; }
 
     private void Awake()
     {
@@ -47,6 +54,12 @@ public class PlayerMovement : MonoBehaviour
             {
                 groundCheck = foundCheck;
             }
+        }
+
+        Transform visual = transform.Find("Visual");
+        if (visual != null)
+        {
+            bodyRenderer = visual.GetComponent<SpriteRenderer>();
         }
 
         EnsureFacingMarker();
@@ -141,6 +154,12 @@ public class PlayerMovement : MonoBehaviour
         // Immediate horizontal movement and stopping.
         float horizontalInput =
             Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : 0f;
+
+        if (InputLocked)
+        {
+            horizontalInput = 0f;
+            jumpBufferTimer = 0f;
+        }
 
         if (horizontalInput > 0f)
         {
@@ -249,27 +268,30 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
+        // The marker is drawn as a short steel blade pointing the way the player faces.
         GameObject marker = new GameObject("FacingMarker");
         marker.transform.SetParent(transform, false);
-        marker.transform.localScale = new Vector3(0.18f, 0.22f, 1f);
+        marker.transform.localScale = new Vector3(0.4f, 0.1f, 1f);
 
         SpriteRenderer renderer = marker.AddComponent<SpriteRenderer>();
-        SpriteRenderer body = null;
-        Transform visual = transform.Find("Visual");
-        if (visual != null)
+        if (bodyRenderer != null)
         {
-            body = visual.GetComponent<SpriteRenderer>();
+            renderer.sharedMaterial = bodyRenderer.sharedMaterial;
+            renderer.sortingOrder = bodyRenderer.sortingOrder + 1;
         }
 
-        if (body != null)
-        {
-            renderer.sprite = body.sprite;
-            renderer.sharedMaterial = body.sharedMaterial;
-            renderer.sortingOrder = body.sortingOrder + 1;
-        }
-
-        renderer.color = new Color(0.95f, 0.82f, 0.28f, 1f);
+        renderer.sprite = CreateWhiteSprite();
+        renderer.color = new Color(0.82f, 0.87f, 0.95f, 1f);
         facingMarker = marker.transform;
+    }
+
+    private static Sprite CreateWhiteSprite()
+    {
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        texture.SetPixel(0, 0, Color.white);
+        texture.Apply();
+        texture.filterMode = FilterMode.Point;
+        return Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
     }
 
     private void ApplyFacingVisual()
@@ -279,7 +301,13 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        facingMarker.localPosition = new Vector3(0.48f * Facing, 0.08f, 0f);
+        facingMarker.localPosition = new Vector3(0.58f * Facing, -0.05f, 0f);
+
+        // The character art is drawn facing right; mirror it when facing left.
+        if (bodyRenderer != null)
+        {
+            bodyRenderer.flipX = Facing < 0;
+        }
     }
 
     private bool IsGrounded()

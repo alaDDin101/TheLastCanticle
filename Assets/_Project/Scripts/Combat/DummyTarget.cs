@@ -30,12 +30,13 @@ public class DummyTarget : MonoBehaviour
         restPosition = transform.position;
     }
 
-    public void ReceiveHit(int fromFacing)
+    /// <summary>Returns true if the hit registered (false while still flashing from the last one).</summary>
+    public bool ReceiveHit(int fromFacing)
     {
         // One swing can overlap for several frames; count a new flash as a new hit.
         if (flashTimer > 0f)
         {
-            return;
+            return false;
         }
 
         HitCount++;
@@ -48,6 +49,8 @@ public class DummyTarget : MonoBehaviour
         {
             spriteRenderer.color = flashColor;
         }
+
+        return true;
     }
 
     private void Update()
