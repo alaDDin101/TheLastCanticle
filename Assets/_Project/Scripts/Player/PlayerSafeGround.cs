@@ -35,6 +35,7 @@ public class PlayerSafeGround : MonoBehaviour
     public bool RecoveredThisFrame => recoverFrame == Time.frameCount;
     public Vector3 LastSafePosition => lastSafePosition;
     public int RecoverCount { get; private set; }
+    public float KillPlaneY => killPlaneY;
 
     public event System.Action Recovered;
 
@@ -88,6 +89,19 @@ public class PlayerSafeGround : MonoBehaviour
         }
 
         TryRecordSafeGround();
+    }
+
+    /// <summary>
+    /// Drops last-safe-ground from the previous room so a pit or kill-plane
+    /// hit cannot send the player back through a doorway.
+    /// </summary>
+    public void ResetForRoom(Vector3 position, float roomKillPlaneY)
+    {
+        spawnPosition = position;
+        lastSafePosition = position;
+        lastSafeFacing = movement != null ? movement.Facing : 1;
+        killPlaneY = roomKillPlaneY;
+        IsRecovering = false;
     }
 
     public void Recover()
