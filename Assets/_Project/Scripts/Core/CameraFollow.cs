@@ -28,6 +28,7 @@ public class CameraFollow : MonoBehaviour
     private Camera cam;
     private PlayerMovement movement;
     private PlayerHealth health;
+    private PlayerSafeGround safeGround;
     private Rigidbody2D targetBody;
     private Vector3 followVelocity;
     private float lookAhead;
@@ -47,11 +48,13 @@ public class CameraFollow : MonoBehaviour
     private void OnEnable()
     {
         BindHealth();
+        BindSafeGround();
     }
 
     private void OnDisable()
     {
         UnbindHealth();
+        UnbindSafeGround();
     }
 
     /// <summary>
@@ -101,6 +104,7 @@ public class CameraFollow : MonoBehaviour
         }
 
         BindHealth();
+        BindSafeGround();
         CacheTargetComponents();
 
         bool teleported = TargetTeleported();
@@ -177,6 +181,12 @@ public class CameraFollow : MonoBehaviour
             health = target.GetComponent<PlayerHealth>();
             BindHealth();
         }
+
+        if (safeGround == null)
+        {
+            safeGround = target.GetComponent<PlayerSafeGround>();
+            BindSafeGround();
+        }
     }
 
     private void BindHealth()
@@ -204,6 +214,35 @@ public class CameraFollow : MonoBehaviour
     }
 
     private void OnPlayerRespawned()
+    {
+        SnapToTarget();
+    }
+
+    private void BindSafeGround()
+    {
+        if (safeGround == null && target != null)
+        {
+            safeGround = target.GetComponent<PlayerSafeGround>();
+        }
+
+        if (safeGround == null)
+        {
+            return;
+        }
+
+        safeGround.Recovered -= OnPlayerRecovered;
+        safeGround.Recovered += OnPlayerRecovered;
+    }
+
+    private void UnbindSafeGround()
+    {
+        if (safeGround != null)
+        {
+            safeGround.Recovered -= OnPlayerRecovered;
+        }
+    }
+
+    private void OnPlayerRecovered()
     {
         SnapToTarget();
     }

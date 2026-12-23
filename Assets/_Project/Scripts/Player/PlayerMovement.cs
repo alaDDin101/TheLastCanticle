@@ -36,6 +36,20 @@ public class PlayerMovement : MonoBehaviour
 
     public int Facing { get; private set; } = 1;
 
+    public bool IsGrounded()
+    {
+        if (groundCheck == null)
+        {
+            return false;
+        }
+
+        return Physics2D.OverlapCircle(
+            groundCheck.position,
+            groundCheckRadius,
+            groundLayer
+        );
+    }
+
     /// <summary>
     /// When true the player stands still: no horizontal movement, no turning, no jumping
     /// (for example while healing). Gravity still applies.
@@ -83,6 +97,16 @@ public class PlayerMovement : MonoBehaviour
         jumpCutApplied = false;
         jumpCutRequested = false;
         jumpLockUntilAirborne = false;
+    }
+
+    /// <summary>
+    /// Restores facing after a hazard recovery so look-ahead matches the
+    /// last safe stand instead of the direction the player fell.
+    /// </summary>
+    public void RestoreFacing(int direction)
+    {
+        Facing = direction >= 0 ? 1 : -1;
+        ApplyFacingVisual();
     }
 
     public void OnMove(InputValue value)
@@ -308,20 +332,6 @@ public class PlayerMovement : MonoBehaviour
         {
             bodyRenderer.flipX = Facing < 0;
         }
-    }
-
-    private bool IsGrounded()
-    {
-        if (groundCheck == null)
-        {
-            return false;
-        }
-
-        return Physics2D.OverlapCircle(
-            groundCheck.position,
-            groundCheckRadius,
-            groundLayer
-        );
     }
 
     private void OnDrawGizmosSelected()
