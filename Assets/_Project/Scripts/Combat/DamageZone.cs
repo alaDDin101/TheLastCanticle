@@ -1,10 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// Placeholder damage source for the Test Room. Hurts the player while they
-/// overlap it; PlayerHealth's invincibility window turns that into one hit per
-/// window instead of one hit per frame.
+/// Spike hazard for the Test Room. Touching the spikes deals 1 damage and
+/// returns the player to last safe ground. Invincibility blocks extra damage
+/// but never blocks recovery, so repeated touches cannot instantly kill.
 /// </summary>
+[DefaultExecutionOrder(100)]
 [RequireComponent(typeof(Collider2D))]
 public class DamageZone : MonoBehaviour
 {
@@ -22,7 +23,27 @@ public class DamageZone : MonoBehaviour
     private void Awake()
     {
         zoneCollider = GetComponent<Collider2D>();
+        zoneCollider.isTrigger = true;
         filter = ContactFilter2D.noFilter;
+
+        if (GetComponent<HazardVolume>() == null)
+        {
+            gameObject.AddComponent<HazardVolume>();
+        }
+
+        SpriteRenderer spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = HazardGreybox.SpikeColor;
+        }
+
+        Vector2 size = zoneCollider.bounds.size;
+        HazardGreybox.BuildSpikeTeeth(
+            transform,
+            Mathf.Max(1.4f, size.x),
+            Mathf.Max(0.85f, size.y + 0.35f),
+            5
+        );
     }
 
     private void FixedUpdate()
@@ -33,11 +54,7 @@ public class DamageZone : MonoBehaviour
         int count = zoneCollider.Overlap(filter, overlaps);
         for (int i = 0; i < count; i++)
         {
-            PlayerHealth health = overlaps[i].GetComponentInParent<PlayerHealth>();
-            if (health != null)
-            {
-                health.TakeDamage(damage);
-            }
+            HazardContact.Apply(overlaps[i], damage);
         }
     }
 }
