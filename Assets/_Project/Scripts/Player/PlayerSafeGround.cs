@@ -14,12 +14,15 @@ public class PlayerSafeGround : MonoBehaviour
     [SerializeField] private float maxStableVerticalSpeed = 0.45f;
     [SerializeField] private float killPlaneY = -11f;
     [SerializeField] private float hazardClearance = 0.08f;
+    [Tooltip("Extra ground that must exist past each side of the body before a stand is recorded.")]
+    [SerializeField] private float footingMargin = 0.2f;
     [SerializeField] private LayerMask groundLayer;
 
     private Rigidbody2D rb;
     private PlayerMovement movement;
     private PlayerHealth health;
     private Collider2D bodyCollider;
+    private Transform groundCheck;
     private CameraFollow cameraFollow;
     private Vector3 spawnPosition;
     private Vector3 lastSafePosition;
@@ -41,6 +44,7 @@ public class PlayerSafeGround : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         health = GetComponent<PlayerHealth>();
         bodyCollider = GetComponent<Collider2D>();
+        groundCheck = transform.Find("GroundCheck");
         overlapFilter = ContactFilter2D.noFilter;
         overlapFilter.useTriggers = true;
 
@@ -131,7 +135,7 @@ public class PlayerSafeGround : MonoBehaviour
             return;
         }
 
-        if (OverlapsHazard(transform.position))
+        if (OverlapsHazard(transform.position) || !HasSolidFooting(transform.position))
         {
             return;
         }
@@ -147,22 +151,17 @@ public class PlayerSafeGround : MonoBehaviour
             return lastSafePosition;
         }
 
-        Vector3 towardSpawn = lastSafePosition;
-        float step = Mathf.Sign(spawnPosition.x - lastSafePosition.x);
-        if (Mathf.Abs(step) < 0.01f)
+        float away = lastSafeFacing >= 0 ? -1f : 1f;
+        if (TryFindSafeStand(lastSafePosition, away, out Vector3 inset))
         {
-            step = -1f;
+            lastSafePosition = inset;
+            return inset;
         }
 
-        for (int i = 1; i <= 8; i++)
+        if (TryFindSafeStand(lastSafePosition, -away, out inset))
         {
-            towardSpawn.x = lastSafePosition.x + step * 0.45f * i;
-            towardSpawn.y = lastSafePosition.y;
-            if (IsSafeStand(towardSpawn))
-            {
-                lastSafePosition = towardSpawn;
-                return towardSpawn;
-            }
+            lastSafePosition = inset;
+            return inset;
         }
 
         lastSafePosition = spawnPosition;
@@ -170,15 +169,53 @@ public class PlayerSafeGround : MonoBehaviour
         return spawnPosition;
     }
 
-    private bool IsSafeStand(Vector3 position)
+    private bool TryFindSafeStand(Vector3 origin, float direction, out Vector3 stand)
     {
-        if (OverlapsHazard(position))
+        stand = origin;
+        for (int i = 1; i <= 12; i++)
         {
-            return false;
+            stand = origin;
+            stand.x = origin.x + direction * 0.25f * i;
+            if (IsSafeStand(stand))
+            {
+                return true;
+            }
         }
 
-        Vector2 groundCheck = new Vector2(position.x, position.y - 0.7f);
-        return Physics2D.OverlapCircle(groundCheck, 0.2f, groundLayer);
+        return false;
+    }
+
+    private bool IsSafeStand(Vector3 position)
+    {
+        return !OverlapsHazard(position) && HasSolidFooting(position);
+    }
+
+    private bool HasSolidFooting(Vector3 position)
+    {
+        float halfWidth = 0.41f;
+        if (bodyCollider != null)
+        {
+            halfWidth = Mathf.Max(0.22f, bodyCollider.bounds.extents.x);
+        }
+
+        float support = halfWidth + Mathf.Max(0.05f, footingMargin);
+
+        float footOffset = -0.56f;
+        if (groundCheck != null)
+        {
+            footOffset = groundCheck.position.y - transform.position.y;
+        }
+
+        float footY = position.y + footOffset;
+        const float radius = 0.1f;
+        return HitsGround(position.x, footY, radius)
+            && HitsGround(position.x - support, footY, radius)
+            && HitsGround(position.x + support, footY, radius);
+    }
+
+    private bool HitsGround(float x, float y, float radius)
+    {
+        return Physics2D.OverlapCircle(new Vector2(x, y), radius, groundLayer);
     }
 
     private bool OverlapsHazard(Vector3 position)

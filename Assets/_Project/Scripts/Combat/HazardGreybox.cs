@@ -112,37 +112,31 @@ public static class HazardGreybox
         GameObject root = new GameObject("GreyboxPit");
         root.transform.SetParent(parent, false);
 
+        // Fill hangs down from the floor lip. The top of the quad sits on the
+        // visual origin so the black shape reads as a hole, not a slab on the floor.
         AddQuad(
             root.transform,
             "PitFill",
-            new Vector3(0f, -depth * 0.15f, 0f),
+            new Vector3(0f, -depth * 0.5f, 0f),
             new Vector3(width, depth, 1f),
             PitFillColor,
             sortingOrder
         );
 
-        float rimWidth = 0.18f;
+        float rimWidth = 0.16f;
         AddQuad(
             root.transform,
             "PitRimLeft",
-            new Vector3(-width * 0.5f, 0.08f, 0f),
-            new Vector3(rimWidth, 0.28f, 1f),
+            new Vector3(-width * 0.5f, -0.02f, 0f),
+            new Vector3(rimWidth, 0.22f, 1f),
             PitRimColor,
             sortingOrder + 1
         );
         AddQuad(
             root.transform,
             "PitRimRight",
-            new Vector3(width * 0.5f, 0.08f, 0f),
-            new Vector3(rimWidth, 0.28f, 1f),
-            PitRimColor,
-            sortingOrder + 1
-        );
-        AddQuad(
-            root.transform,
-            "PitRimFront",
-            new Vector3(0f, 0.16f, 0f),
-            new Vector3(width + rimWidth, 0.1f, 1f),
+            new Vector3(width * 0.5f, -0.02f, 0f),
+            new Vector3(rimWidth, 0.22f, 1f),
             PitRimColor,
             sortingOrder + 1
         );

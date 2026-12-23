@@ -545,6 +545,7 @@ MonoBehaviour:
   maxStableVerticalSpeed: 0.45
   killPlaneY: -11
   hazardClearance: 0.08
+  footingMargin: 0.2
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -7755,6 +7756,7 @@ MonoBehaviour:
   damage: 1
   pitWidth: 2.4
   pitDepth: 2.8
+  floorSurfaceY: -7.4
 --- !u!1 &880030001
 GameObject:
   m_ObjectHideFlags: 0

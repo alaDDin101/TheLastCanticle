@@ -12,6 +12,8 @@ public class PitHazard : MonoBehaviour
     [SerializeField] private int damage = 1;
     [SerializeField] private float pitWidth = 2.4f;
     [SerializeField] private float pitDepth = 2.8f;
+    [Tooltip("World Y of the floor surface. The pit fill hangs below this line.")]
+    [SerializeField] private float floorSurfaceY = -7.4f;
 
     private readonly Collider2D[] overlaps = new Collider2D[8];
     private Collider2D zoneCollider;
@@ -27,13 +29,11 @@ public class PitHazard : MonoBehaviour
         zoneCollider = GetComponent<Collider2D>();
         zoneCollider.isTrigger = true;
         filter = ContactFilter2D.noFilter;
-        HazardGreybox.BuildPitVisual(transform, pitWidth, pitDepth, 3);
+        HazardGreybox.BuildPitVisual(transform, pitWidth, pitDepth, 0);
         Transform visual = transform.Find("GreyboxPit");
         if (visual != null)
         {
-            // Keep the rim on the floor lip even though the trigger sits
-            // below the gap so walking players are not recovered early.
-            visual.localPosition = new Vector3(0f, 1.9f, 0f);
+            visual.localPosition = new Vector3(0f, floorSurfaceY - transform.position.y, 0f);
         }
     }
 
