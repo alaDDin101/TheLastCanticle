@@ -7,6 +7,8 @@ public class DummyTarget : MonoBehaviour
     [SerializeField] private float shakeAmount = 0.08f;
     [SerializeField] private float knockbackDistance = 0.12f;
     [SerializeField] private Color flashColor = Color.white;
+    [Tooltip("When false, a landed hit still flashes/shakes but does not grant resource.")]
+    [SerializeField] private bool grantsResource = true;
 
     private SpriteRenderer spriteRenderer;
     private Color baseColor;
@@ -18,6 +20,12 @@ public class DummyTarget : MonoBehaviour
 
     public int HitCount { get; private set; }
     public int LastHitId => hitId;
+    public bool GrantsResource => grantsResource;
+
+    public void SetGrantsResource(bool grants)
+    {
+        grantsResource = grants;
+    }
 
     private void Awake()
     {
