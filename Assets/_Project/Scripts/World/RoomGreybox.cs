@@ -36,7 +36,7 @@ public static class RoomGreybox
         built.RoomA = CreateRoom(
             parent,
             "RoomA",
-            new Vector2(-28.5f, -9.2f),
+            new Vector2(-28.5f, -8.6f),
             new Vector2(-3.5f, 8.4f),
             new Vector3(-20f, -6.62f, 0f),
             -11f
@@ -44,7 +44,7 @@ public static class RoomGreybox
         built.RoomB = CreateRoom(
             parent,
             "RoomB",
-            new Vector2(3.5f, -9.2f),
+            new Vector2(3.5f, -8.6f),
             new Vector2(28.5f, 8.4f),
             new Vector3(6.4f, -6.62f, 0f),
             -11f
@@ -52,7 +52,7 @@ public static class RoomGreybox
         built.RoomC = CreateRoom(
             parent,
             "RoomC",
-            new Vector2(3.5f, 9.6f),
+            new Vector2(3.5f, 10.2f),
             new Vector2(28.5f, 27.2f),
             new Vector3(12.2f, 12.18f, 0f),
             8.4f
@@ -65,7 +65,7 @@ public static class RoomGreybox
         built.SpawnA = CreateSpawn(built.RoomA.transform, "SpawnA", new Vector3(-20f, -6.62f, 0f));
         built.ArrivalAFromB = CreateSpawn(built.RoomA.transform, "ArrivalAFromB", new Vector3(-6.4f, -6.62f, 0f));
         built.SpawnBFromA = CreateSpawn(built.RoomB.transform, "SpawnBFromA", new Vector3(6.4f, -6.62f, 0f));
-        built.SpawnBFromC = CreateSpawn(built.RoomB.transform, "SpawnBFromC", new Vector3(16f, 5.95f, 0f));
+        built.SpawnBFromC = CreateSpawn(built.RoomB.transform, "SpawnBFromC", new Vector3(16f, 5.94f, 0f));
         built.SpawnCFromB = CreateSpawn(built.RoomC.transform, "SpawnCFromB", new Vector3(12.2f, 12.18f, 0f));
 
         built.DoorAToB = CreateDoor(
@@ -84,11 +84,13 @@ public static class RoomGreybox
             built.RoomA,
             built.ArrivalAFromB
         );
+        // Sit above a standing player on the Landing so arrival from C
+        // and idle standing cannot fire B->C. Jumping still reaches it.
         built.DoorBToC = CreateDoor(
             built.RoomB.transform,
             "DoorBToC",
-            new Vector3(16f, 7.55f, 0f),
-            new Vector2(2.2f, 1.7f),
+            new Vector3(16f, 7.7f, 0f),
+            new Vector2(2.0f, 1.5f),
             built.RoomC,
             built.SpawnCFromB
         );
