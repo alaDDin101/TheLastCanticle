@@ -18,11 +18,11 @@ public static class GreyboxDressing
     public static readonly Color FarColor = new Color32(0x2D, 0x33, 0x3B, 0xFF);
     public static readonly Color MidColor = new Color32(0x1C, 0x1E, 0x22, 0xFF);
     public static readonly Color WaterColor = new Color32(0x3A, 0x4F, 0x4D, 0xFF);
-    public static readonly Color FogColor = new Color32(0x3A, 0x4F, 0x4D, 0x66);
+    public static readonly Color FogColor = new Color(0x3A / 255f, 0x4F / 255f, 0x4D / 255f, 0.25f);
     public static readonly Color RustColor = new Color32(0x6B, 0x4C, 0x3A, 0xFF);
     public static readonly Color GlyphColor = new Color32(0xE0, 0xFB, 0xFC, 0xFF);
-    public static readonly Color LightPoolColor = new Color(1f, 0.68f, 0.28f, 0.06f);
-    public static readonly Color LightShaftColor = new Color32(0xE0, 0xFB, 0xFC, 0x06);
+    public static readonly Color LightPoolColor = new Color(1f, 0.68f, 0.28f, 0.20f);
+    public static readonly Color LightShaftColor = new Color(0xE0 / 255f, 0xFB / 255f, 0xFC / 255f, 0.10f);
     public static readonly Color StoneColor = new Color(0.40f, 0.45f, 0.50f, 1f);
     public static readonly Color DustColor = new Color(0.62f, 0.57f, 0.50f, 0.9f);
     public static readonly Color StrawColor = new Color(0.82f, 0.70f, 0.42f, 0.95f);
