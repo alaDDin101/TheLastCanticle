@@ -119,7 +119,10 @@ public class PlayerAttack : MonoBehaviour
             {
                 // One landed swing = one SwingHit, however many frames the hitbox overlaps.
                 swingHasHit = true;
-                SwingHit?.Invoke();
+                if (dummy.GrantsResource)
+                {
+                    SwingHit?.Invoke();
+                }
             }
         }
     }

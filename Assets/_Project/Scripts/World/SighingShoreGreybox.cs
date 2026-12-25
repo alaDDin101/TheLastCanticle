@@ -1,0 +1,458 @@
+using UnityEngine;
+
+/// <summary>
+/// Greybox R01-R03 for The Sighing Shore. Later rooms can extend this
+/// same scene builder. Layout teaches move, jump, then attack.
+/// Solid geometry is dark charcoal; blue-grey is background only.
+/// </summary>
+public static class SighingShoreGreybox
+{
+    public const float FloorCenterY = -8f;
+    public const float FloorHeight = 1.2f;
+    public const float FloorTop = -7.4f;
+    public const float FloorBottom = -8.6f;
+    public const float PlayerSpawnY = -6.62f;
+    public const float JumpApex = 2.85f;
+    public const float HubLedgeRise = 4.5f;
+
+    public static readonly Color SolidColor = new Color(0.16f, 0.15f, 0.15f, 1f);
+    public static readonly Color StepColor = new Color(0.24f, 0.22f, 0.21f, 1f);
+    public static readonly Color CatchColor = new Color(0.20f, 0.19f, 0.18f, 1f);
+    public static readonly Color WallColor = new Color(0.11f, 0.10f, 0.11f, 1f);
+    public static readonly Color BackgroundColor = new Color(0.32f, 0.40f, 0.46f, 1f);
+    public static readonly Color LakeColor = new Color(0.18f, 0.28f, 0.36f, 1f);
+    public static readonly Color AqueductColor = new Color(0.30f, 0.38f, 0.44f, 1f);
+    public static readonly Color AqueductHollow = new Color(0.14f, 0.20f, 0.26f, 1f);
+    public static readonly Color DoorColor = new Color(1f, 0.5f, 0.1f, 1f);
+    public static readonly Color DummyColor = new Color(0.75f, 0.28f, 0.32f, 1f);
+    public static readonly Color DirgeColor = new Color(0.58f, 0.62f, 0.66f, 1f);
+    public static readonly Color DirgeBand = new Color(0.46f, 0.52f, 0.58f, 1f);
+    public static readonly Color LedgeColor = new Color(0.22f, 0.21f, 0.20f, 1f);
+    public static readonly Color MarkerColor = new Color(0.90f, 0.86f, 0.72f, 1f);
+    public static readonly Color BridgeColor = new Color(0.52f, 0.30f, 0.18f, 1f);
+    public static readonly Color ChainColor = new Color(0.38f, 0.34f, 0.30f, 1f);
+
+    public struct BuiltRooms
+    {
+        public RoomArea R01;
+        public RoomArea R02;
+        public RoomArea R03;
+        public Transform SpawnR01;
+        public Transform SpawnR02FromR01;
+        public Transform SpawnR02FromR03;
+        public Transform SpawnR03FromR02;
+        public Transform ArrivalR01FromR02;
+        public DummyTarget Dummy;
+        public Transform HubLedge;
+        public Transform Drawbridge;
+        public Transform Chasm;
+    }
+
+    public static BuiltRooms Build(Transform parent)
+    {
+        BuiltRooms built = new BuiltRooms();
+
+        built.R01 = CreateRoom(
+            parent,
+            "R01_DesolateBank",
+            new Vector2(-22f, FloorBottom),
+            new Vector2(-1f, 3.4f),
+            new Vector3(-20f, PlayerSpawnY, 0f),
+            -11f
+        );
+        built.R02 = CreateRoom(
+            parent,
+            "R02_TidalPassage",
+            new Vector2(0f, FloorBottom),
+            new Vector2(23f, 5.4f),
+            new Vector3(2.5f, PlayerSpawnY, 0f),
+            -11f
+        );
+        built.R03 = CreateRoom(
+            parent,
+            "R03_ChasmOverlook",
+            new Vector2(26f, FloorBottom),
+            new Vector2(53f, 7.4f),
+            new Vector3(28.6f, PlayerSpawnY, 0f),
+            -11f
+        );
+
+        BuildR01(built.R01.transform);
+        BuildR02(built.R02.transform, out built.Dummy);
+        BuildR03(built.R03.transform, out built.HubLedge, out built.Drawbridge, out built.Chasm);
+
+        built.SpawnR01 = CreateSpawn(built.R01.transform, "SpawnR01", new Vector3(-20f, PlayerSpawnY, 0f));
+        built.ArrivalR01FromR02 = CreateSpawn(
+            built.R01.transform,
+            "ArrivalR01FromR02",
+            new Vector3(-4f, PlayerSpawnY, 0f)
+        );
+        built.SpawnR02FromR01 = CreateSpawn(
+            built.R02.transform,
+            "SpawnR02FromR01",
+            new Vector3(2.5f, PlayerSpawnY, 0f)
+        );
+        built.SpawnR02FromR03 = CreateSpawn(
+            built.R02.transform,
+            "SpawnR02FromR03",
+            new Vector3(19.8f, PlayerSpawnY, 0f)
+        );
+        built.SpawnR03FromR02 = CreateSpawn(
+            built.R03.transform,
+            "SpawnR03FromR02",
+            new Vector3(28.6f, PlayerSpawnY, 0f)
+        );
+
+        CreateDoor(
+            built.R01.transform,
+            "DoorR01ToR02",
+            new Vector3(-1.55f, -6.15f, 0f),
+            new Vector2(1.5f, 2.8f),
+            built.R02,
+            built.SpawnR02FromR01
+        );
+        CreateDoor(
+            built.R02.transform,
+            "DoorR02ToR01",
+            new Vector3(0.95f, -6.15f, 0f),
+            new Vector2(1.5f, 2.8f),
+            built.R01,
+            built.ArrivalR01FromR02
+        );
+        CreateDoor(
+            built.R02.transform,
+            "DoorR02ToR03",
+            new Vector3(22.05f, -6.15f, 0f),
+            new Vector2(1.5f, 2.8f),
+            built.R03,
+            built.SpawnR03FromR02
+        );
+        CreateDoor(
+            built.R03.transform,
+            "DoorR03ToR02",
+            new Vector3(26.95f, -6.15f, 0f),
+            new Vector2(1.5f, 2.8f),
+            built.R02,
+            built.SpawnR02FromR03
+        );
+
+        return built;
+    }
+
+    private static void BuildR01(Transform room)
+    {
+        AddSolid(room, "FloorWest", FloorPiece(-19.15f, 5.7f), new Vector2(5.7f, FloorHeight), SolidColor, 1, true);
+        AddSolid(room, "CatchGap", new Vector3(-13.3f, -8.325f, 0f), new Vector2(2.2f, 0.55f), CatchColor, 1, true);
+        AddSolid(room, "FloorMid", FloorPiece(-10.9f, 2.6f), new Vector2(2.6f, FloorHeight), SolidColor, 1, true);
+        AddSolid(room, "FloorEast", FloorPiece(-4.2f, 6.4f), new Vector2(6.4f, FloorHeight), SolidColor, 1, true);
+
+        AddSolid(room, "Ceiling", new Vector3(-11.5f, 3.05f, 0f), new Vector2(21f, 0.7f), WallColor, 1, true);
+        AddSolid(room, "WallWest", new Vector3(-21.6f, -2.6f, 0f), new Vector2(0.8f, 12f), WallColor, 1, true);
+        AddSolid(room, "WallEastLower", new Vector3(-1.4f, -8.15f, 0f), new Vector2(0.8f, 1.5f), WallColor, 1, true);
+        AddSolid(room, "WallEastUpper", new Vector3(-1.4f, -1.15f, 0f), new Vector2(0.8f, 8.5f), WallColor, 1, true);
+
+        AddSolid(room, "StepLow", new Vector3(-15.6f, -6.8f, 0f), new Vector2(2.4f, 1.2f), StepColor, 2, true);
+        AddSolid(room, "StepAfterGap", new Vector3(-8.6f, -6.85f, 0f), new Vector2(2.4f, 1.1f), StepColor, 2, true);
+        AddSolid(room, "StepDoor", new Vector3(-5.3f, -6.9f, 0f), new Vector2(2.2f, 1.0f), StepColor, 2, true);
+
+        AddBackground(room, "ShorePrismA", new Vector3(-21.15f, -6.55f, 0f), new Vector3(1.6f, 2.4f, 1f), BackgroundColor, 18f);
+        AddBackground(room, "ShorePrismB", new Vector3(-20.55f, -6.15f, 0f), new Vector3(1.1f, 1.8f, 1f), BackgroundColor, -22f);
+        AddBackground(room, "ShoreBand", new Vector3(-11.5f, -8.15f, 0f), new Vector3(20.4f, 0.7f, 1f), LakeColor, 0f);
+
+        AddDoorFrame(room, "DoorFrameEast", new Vector3(-1.55f, -6.15f, 0f), new Vector2(0.28f, 2.9f));
+        TutorialPrompt.Create(room, "PromptMove", new Vector3(-19.55f, -5.55f, 0f), "A D");
+        TutorialPrompt.Create(room, "PromptJump", new Vector3(-17.35f, -5.45f, 0f), "Space");
+    }
+
+    private static void BuildR02(Transform room, out DummyTarget dummy)
+    {
+        AddSolid(room, "FloorWest", FloorPiece(4.7f, 9.4f), new Vector2(9.4f, FloorHeight), SolidColor, 1, true);
+        AddSolid(room, "CatchGap", new Vector3(12.95f, -8.325f, 0f), new Vector2(2.7f, 0.55f), CatchColor, 1, true);
+        AddSolid(room, "FloorEast", FloorPiece(18.65f, 8.7f), new Vector2(8.7f, FloorHeight), SolidColor, 1, true);
+
+        AddSolid(room, "Ceiling", new Vector3(11.5f, 5.05f, 0f), new Vector2(23f, 0.7f), WallColor, 1, true);
+        AddSolid(room, "WallWestLower", new Vector3(0.4f, -8.15f, 0f), new Vector2(0.8f, 1.5f), WallColor, 1, true);
+        AddSolid(room, "WallWestUpper", new Vector3(0.4f, -0.15f, 0f), new Vector2(0.8f, 10.5f), WallColor, 1, true);
+        AddSolid(room, "WallEastLower", new Vector3(22.6f, -8.15f, 0f), new Vector2(0.8f, 1.5f), WallColor, 1, true);
+        AddSolid(room, "WallEastUpper", new Vector3(22.6f, -0.15f, 0f), new Vector2(0.8f, 10.5f), WallColor, 1, true);
+
+        dummy = CreateDummy(room, new Vector3(7f, PlayerSpawnY, 0f));
+        TutorialPrompt.Create(room, "PromptAttack", new Vector3(5.15f, -5.35f, 0f), "J");
+
+        AddSolid(room, "StepUp", new Vector3(10.4f, -6.65f, 0f), new Vector2(2.4f, 1.5f), StepColor, 2, true);
+        AddSolid(room, "DropLip", new Vector3(15.5f, -6.8f, 0f), new Vector2(2.4f, 1.2f), StepColor, 2, true);
+
+        AddBackground(room, "DirgeRecess", new Vector3(18.9f, -1.55f, 0f), new Vector3(4.4f, 4.2f, 1f), BackgroundColor, 0f, -1);
+        CreateDirgePillar(room, "DirgePillarA", new Vector3(17.6f, -1.35f, 0f), 3.2f);
+        CreateDirgePillar(room, "DirgePillarB", new Vector3(18.9f, -1.5f, 0f), 2.9f);
+        CreateDirgePillar(room, "DirgePillarC", new Vector3(20.15f, -1.25f, 0f), 3.4f);
+
+        AddDoorFrame(room, "DoorFrameWest", new Vector3(0.95f, -6.15f, 0f), new Vector2(0.28f, 2.9f));
+        AddDoorFrame(room, "DoorFrameEast", new Vector3(22.05f, -6.15f, 0f), new Vector2(0.28f, 2.9f));
+    }
+
+    private static void BuildR03(Transform room, out Transform hubLedge, out Transform drawbridge, out Transform chasm)
+    {
+        AddSolid(room, "FloorWest", FloorPiece(33.75f, 15.5f), new Vector2(15.5f, FloorHeight), SolidColor, 1, true);
+        AddSolid(room, "FloorEast", FloorPiece(49f, 8f), new Vector2(8f, FloorHeight), SolidColor, 1, true);
+        AddSolid(room, "Ceiling", new Vector3(39.5f, 7.05f, 0f), new Vector2(27f, 0.7f), WallColor, 1, true);
+        AddSolid(room, "WallWestLower", new Vector3(26.4f, -8.15f, 0f), new Vector2(0.8f, 1.5f), WallColor, 1, true);
+        AddSolid(room, "WallWestUpper", new Vector3(26.4f, 0.85f, 0f), new Vector2(0.8f, 12.5f), WallColor, 1, true);
+        AddSolid(room, "CliffEast", new Vector3(52.6f, -0.6f, 0f), new Vector2(0.8f, 16f), WallColor, 1, true);
+
+        AddBackground(room, "LakeBand", new Vector3(39.5f, -8.05f, 0f), new Vector3(26.2f, 1.1f, 1f), LakeColor, 0f);
+        AddBackground(room, "LakeDeep", new Vector3(43.25f, -10.1f, 0f), new Vector3(4.2f, 3.4f, 1f), LakeColor, 0f);
+        AddBackground(room, "ShoreWest", new Vector3(40.7f, -7.85f, 0f), new Vector3(1.6f, 0.45f, 1f), BackgroundColor, 12f);
+        AddBackground(room, "ShoreEast", new Vector3(47.55f, -7.85f, 0f), new Vector3(1.8f, 0.5f, 1f), BackgroundColor, -12f);
+        AddBackground(room, "EastBankMarker", new Vector3(47.55f, -6.55f, 0f), new Vector3(0.22f, 1.15f, 1f), MarkerColor, 0f);
+        chasm = CreateChasmPit(room, new Vector3(43.25f, -9.35f, 0f));
+
+        AddAqueductSegment(room, "AqueductWest", new Vector3(32.4f, -0.85f, 0f), 7.2f);
+        AddAqueductSegment(room, "AqueductMid", new Vector3(39.6f, -1.0f, 0f), 5.4f);
+        AddAqueductSegment(room, "AqueductEast", new Vector3(46.8f, -0.8f, 0f), 6.6f);
+
+        AddSolid(room, "HubStep", new Vector3(32.2f, -6.85f, 0f), new Vector2(2.4f, 1.1f), StepColor, 2, true);
+
+        float ledgeTop = FloorTop + HubLedgeRise;
+        hubLedge = AddSolid(
+            room,
+            "BeatificLedge",
+            new Vector3(35.6f, ledgeTop - 0.22f, 0f),
+            new Vector2(4.6f, 0.44f),
+            LedgeColor,
+            2,
+            true
+        ).transform;
+        AddBackground(room, "LedgeMarker", new Vector3(35.6f, ledgeTop + 0.55f, 0f), new Vector3(0.28f, 1.1f, 1f), MarkerColor, 0f);
+
+        drawbridge = CreateDrawbridge(room, new Vector3(50.15f, FloorTop, 0f));
+        AddDoorFrame(room, "DoorFrameWest", new Vector3(26.95f, -6.15f, 0f), new Vector2(0.28f, 2.9f));
+    }
+
+    private static Vector3 FloorPiece(float centerX, float width)
+    {
+        return new Vector3(centerX, FloorCenterY, 0f);
+    }
+
+    private static RoomArea CreateRoom(
+        Transform parent,
+        string id,
+        Vector2 min,
+        Vector2 max,
+        Vector3 spawn,
+        float killPlane)
+    {
+        GameObject roomObject = new GameObject(id);
+        roomObject.transform.SetParent(parent, false);
+        RoomArea area = roomObject.AddComponent<RoomArea>();
+        area.Configure(id, min, max, spawn, killPlane);
+        return area;
+    }
+
+    private static Transform CreateSpawn(Transform parent, string name, Vector3 position)
+    {
+        GameObject spawn = new GameObject(name);
+        spawn.transform.SetParent(parent, false);
+        spawn.transform.position = position;
+        return spawn.transform;
+    }
+
+    private static RoomDoor CreateDoor(
+        Transform parent,
+        string name,
+        Vector3 position,
+        Vector2 size,
+        RoomArea destination,
+        Transform spawn)
+    {
+        GameObject doorObject = new GameObject(name);
+        doorObject.transform.SetParent(parent, false);
+        doorObject.transform.position = position;
+
+        BoxCollider2D box = doorObject.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = size;
+
+        RoomDoor door = doorObject.AddComponent<RoomDoor>();
+        door.Configure(destination, spawn, false);
+        return door;
+    }
+
+    private static DummyTarget CreateDummy(Transform parent, Vector3 position)
+    {
+        GameObject dummy = new GameObject("R02_Dummy");
+        dummy.transform.SetParent(parent, false);
+        dummy.transform.position = position;
+        dummy.transform.localScale = new Vector3(0.95f, 1.45f, 1f);
+
+        SpriteRenderer renderer = dummy.AddComponent<SpriteRenderer>();
+        renderer.sprite = HazardGreybox.WhiteSprite();
+        renderer.color = DummyColor;
+        renderer.sortingOrder = 3;
+
+        BoxCollider2D box = dummy.AddComponent<BoxCollider2D>();
+        box.size = Vector2.one;
+        box.isTrigger = true;
+        DummyTarget target = dummy.AddComponent<DummyTarget>();
+        target.SetGrantsResource(false);
+        return target;
+    }
+
+    private static void CreateDirgePillar(Transform parent, string name, Vector3 position, float height)
+    {
+        AddBackground(parent, name, position, new Vector3(0.55f, height, 1f), DirgeColor, 0f, 1);
+        AddBackground(
+            parent,
+            name + "Band",
+            position + new Vector3(0f, 0.25f, 0f),
+            new Vector3(0.78f, 0.18f, 1f),
+            DirgeBand,
+            0f,
+            1
+        );
+    }
+
+    private static Transform CreateChasmPit(Transform parent, Vector3 position)
+    {
+        GameObject pit = new GameObject("R03_ChasmPit");
+        pit.transform.SetParent(parent, false);
+        pit.transform.position = position;
+
+        BoxCollider2D box = pit.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(3.0f, 2.4f);
+        pit.AddComponent<HazardVolume>();
+        pit.AddComponent<PitHazard>();
+
+        Transform defaultVisual = pit.transform.Find("GreyboxPit");
+        if (defaultVisual != null)
+        {
+            Object.Destroy(defaultVisual.gameObject);
+        }
+
+        const float gapWidth = 3.5f;
+        AddBackground(parent, "ChasmFill", new Vector3(position.x, FloorTop - 1.5f, 0f), new Vector3(gapWidth, 3.0f, 1f), LakeColor, 0f);
+        AddBackground(parent, "ChasmRimWest", new Vector3(position.x - gapWidth * 0.5f, FloorTop - 0.04f, 0f), new Vector3(0.16f, 0.18f, 1f), SolidColor, 0f);
+        AddBackground(parent, "ChasmRimEast", new Vector3(position.x + gapWidth * 0.5f, FloorTop - 0.04f, 0f), new Vector3(0.16f, 0.18f, 1f), SolidColor, 0f);
+        return pit.transform;
+    }
+
+    private static Transform CreateDrawbridge(Transform parent, Vector3 hinge)
+    {
+        GameObject bridge = new GameObject("R03_DrawbridgeRaised");
+        bridge.transform.SetParent(parent, false);
+        bridge.transform.position = hinge;
+        bridge.transform.rotation = Quaternion.Euler(0f, 0f, 8f);
+
+        GameObject leaf = AddSolid(
+            bridge.transform,
+            "Leaf",
+            hinge + new Vector3(0f, 2.55f, 0f),
+            new Vector2(0.55f, 5.1f),
+            BridgeColor,
+            3,
+            true
+        );
+        leaf.transform.localPosition = new Vector3(0f, 2.55f, 0f);
+        leaf.transform.localRotation = Quaternion.identity;
+
+        AddSolid(parent, "AnchorPostA", new Vector3(51.55f, -3.55f, 0f), new Vector2(0.32f, 4.5f), BridgeColor, 2, true);
+        AddSolid(parent, "AnchorPostB", new Vector3(52.05f, -3.7f, 0f), new Vector2(0.26f, 4.2f), BridgeColor, 2, true);
+
+        Vector3 leafTop = hinge + (Quaternion.Euler(0f, 0f, 8f) * new Vector3(0f, 5.1f, 0f));
+        AddChain(parent, "ChainA", leafTop, new Vector3(51.55f, -0.75f, 0f));
+        AddChain(parent, "ChainB", leafTop + new Vector3(0.08f, -0.15f, 0f), new Vector3(51.95f, -0.75f, 0f));
+        return bridge.transform;
+    }
+
+    private static void AddChain(Transform parent, string name, Vector3 from, Vector3 to)
+    {
+        Vector3 delta = to - from;
+        float length = delta.magnitude;
+        GameObject chain = new GameObject(name);
+        chain.transform.SetParent(parent, false);
+        chain.transform.position = (from + to) * 0.5f;
+        chain.transform.rotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+        chain.transform.localScale = new Vector3(0.08f, length, 1f);
+
+        SpriteRenderer renderer = chain.AddComponent<SpriteRenderer>();
+        renderer.sprite = HazardGreybox.WhiteSprite();
+        renderer.color = ChainColor;
+        renderer.sortingOrder = 3;
+    }
+
+    private static void AddAqueductSegment(Transform parent, string name, Vector3 position, float width)
+    {
+        AddBackground(parent, name + "Top", position, new Vector3(width, 0.16f, 1f), AqueductColor, 0f);
+        AddBackground(
+            parent,
+            name + "Hollow",
+            position + new Vector3(0f, -0.28f, 0f),
+            new Vector3(width * 0.86f, 0.28f, 1f),
+            AqueductHollow,
+            0f
+        );
+        AddBackground(
+            parent,
+            name + "Bottom",
+            position + new Vector3(0f, -0.5f, 0f),
+            new Vector3(width, 0.12f, 1f),
+            AqueductColor,
+            0f
+        );
+    }
+
+    private static void AddDoorFrame(Transform parent, string name, Vector3 position, Vector2 size)
+    {
+        AddBackground(parent, name, position, new Vector3(size.x, size.y, 1f), DoorColor, 0f);
+    }
+
+    private static void AddBackground(
+        Transform parent,
+        string name,
+        Vector3 position,
+        Vector3 scale,
+        Color color,
+        float zRotation,
+        int sortingOrder = 0)
+    {
+        GameObject quad = new GameObject(name);
+        quad.transform.SetParent(parent, false);
+        quad.transform.position = position;
+        quad.transform.localScale = scale;
+        quad.transform.rotation = Quaternion.Euler(0f, 0f, zRotation);
+
+        SpriteRenderer renderer = quad.AddComponent<SpriteRenderer>();
+        renderer.sprite = HazardGreybox.WhiteSprite();
+        renderer.color = color;
+        renderer.sortingOrder = sortingOrder;
+    }
+
+    private static GameObject AddSolid(
+        Transform parent,
+        string name,
+        Vector3 position,
+        Vector2 size,
+        Color color,
+        int sortingOrder,
+        bool ground)
+    {
+        GameObject solid = new GameObject(name);
+        solid.transform.SetParent(parent, false);
+        solid.transform.position = position;
+        solid.transform.localScale = new Vector3(size.x, size.y, 1f);
+        if (ground)
+        {
+            solid.layer = LayerMask.NameToLayer("Ground");
+        }
+
+        SpriteRenderer renderer = solid.AddComponent<SpriteRenderer>();
+        renderer.sprite = HazardGreybox.WhiteSprite();
+        renderer.color = color;
+        renderer.sortingOrder = sortingOrder;
+
+        BoxCollider2D box = solid.AddComponent<BoxCollider2D>();
+        box.size = Vector2.one;
+        return solid;
+    }
+}
