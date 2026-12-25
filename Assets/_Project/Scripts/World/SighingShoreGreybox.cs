@@ -187,6 +187,26 @@ public static class SighingShoreGreybox
         GreyboxDressing.Shape(bell, "Lip", new Vector2(-10.9f, FloorTop + 0.38f), new Vector2(0.9f, 0.14f), GreyboxDressing.StoneColor, GreyboxDressing.PropOrder);
         GreyboxDressing.Shape(bell, "Plinth", new Vector2(-10.9f, FloorTop + 0.14f), new Vector2(0.7f, 0.28f), GreyboxDressing.FarColor, GreyboxDressing.PropOrder);
         GreyboxDressing.FinishHitProp(bell, new Vector2(0.9f, 1.2f), GreyboxDressing.DustColor);
+
+        GreyboxDressing.WaterStrip(room, new Vector2(-11.5f, -8.15f), new Vector2(18.5f, 0.16f), 1f);
+        GreyboxDressing.AmbientMotes(room, new Vector2(-11.5f, -5.6f), new Vector2(18f, 4.2f));
+        GreyboxDressing.MoteTrail(room, new Vector2(-19.2f, -6.5f), new Vector2(-2.4f, -6.4f), 10);
+        GreyboxDressing.BreakableUrn(room, "R01_UrnA", -9.85f, FloorTop);
+        GreyboxDressing.BreakableUrn(room, "R01_UrnB", -7.05f, FloorTop);
+        DressGroundR01(room);
+        GreyboxDressing.FinishRoomLife(room, room.GetComponent<RoomArea>());
+    }
+
+    private static void DressGroundR01(Transform room)
+    {
+        GreyboxDressing.EdgeHighlight(room, new Vector2(-19.15f, FloorTop + 0.02f), 5.4f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(-10.9f, FloorTop + 0.02f), 2.4f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(-4.2f, FloorTop + 0.02f), 6.0f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(-15.6f, -6.18f), 2.2f);
+        GreyboxDressing.Rubble(room, "RubbleA", new Vector2(-18.2f, FloorTop + 0.12f), 0.28f, 18f);
+        GreyboxDressing.Rubble(room, "RubbleB", new Vector2(-6.4f, FloorTop + 0.1f), 0.22f, -24f);
+        GreyboxDressing.Crack(room, "CrackA", new Vector2(-17.4f, FloorTop + 0.03f), 0.7f, -8f);
+        GreyboxDressing.Puddle(room, "PuddleA", new Vector2(-12.1f, FloorTop + 0.04f), new Vector2(0.7f, 0.12f));
     }
 
     private static void BuildR02(Transform room, out DummyTarget dummy)
@@ -235,6 +255,7 @@ public static class SighingShoreGreybox
 
         GreyboxDressing.Amphora(room, "AmphoraA", 20.55f, FloorTop, 0.95f);
         GreyboxDressing.Amphora(room, "AmphoraB", 21.1f, FloorTop, 0.7f);
+        GreyboxDressing.Glyph(room, "GlyphTideTease", new Vector2(0.4f, 1.6f), 1.1f, 2);
 
         // On top of DropLip, so the attack lines up right after the gap jump.
         const float lipTop = -6.2f;
@@ -245,6 +266,27 @@ public static class SighingShoreGreybox
         GreyboxDressing.Shape(ring, "RingEast", new Vector2(15.88f, lipTop + 0.7f), new Vector2(0.14f, 0.7f), GreyboxDressing.StoneColor, GreyboxDressing.PropOrder);
         GreyboxDressing.Shape(ring, "Post", new Vector2(15.6f, lipTop + 0.18f), new Vector2(0.3f, 0.36f), GreyboxDressing.FarColor, GreyboxDressing.PropOrder);
         GreyboxDressing.FinishHitProp(ring, new Vector2(0.8f, 1.2f), GreyboxDressing.DustColor);
+
+        GreyboxDressing.WaterStrip(room, new Vector2(11.5f, -8.15f), new Vector2(20f, 0.18f), 1.7f);
+        GreyboxDressing.AmbientMotes(room, new Vector2(11.5f, -5.4f), new Vector2(20f, 4.4f));
+        GreyboxDressing.MoteTrail(room, new Vector2(8.2f, -6.3f), new Vector2(21.2f, -6.4f), 10);
+        GreyboxDressing.BreakableUrn(room, "R02_UrnA", 3.2f, FloorTop);
+        GreyboxDressing.BreakableUrn(room, "R02_UrnB", 9.3f, FloorTop);
+        GreyboxDressing.BreakableUrn(room, "R02_UrnC", 17.3f, FloorTop);
+        DressGroundR02(room);
+        GreyboxDressing.FinishRoomLife(room, room.GetComponent<RoomArea>());
+    }
+
+    private static void DressGroundR02(Transform room)
+    {
+        GreyboxDressing.EdgeHighlight(room, new Vector2(4.7f, FloorTop + 0.02f), 8.8f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(18.65f, FloorTop + 0.02f), 8.2f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(4.675f, -6.38f), 1.3f);
+        GreyboxDressing.Rubble(room, "RubbleA", new Vector2(2.2f, FloorTop + 0.1f), 0.24f, 12f);
+        GreyboxDressing.Crack(room, "CrackA", new Vector2(8.4f, FloorTop + 0.03f), 0.8f, 6f);
+        GreyboxDressing.Puddle(room, "PuddleA", new Vector2(6.2f, FloorTop + 0.04f), new Vector2(1.1f, 0.14f));
+        GreyboxDressing.Puddle(room, "PuddleB", new Vector2(16.8f, FloorTop + 0.04f), new Vector2(0.9f, 0.12f));
+        GreyboxDressing.Puddle(room, "PuddleC", new Vector2(19.4f, FloorTop + 0.04f), new Vector2(0.7f, 0.11f));
     }
 
     private static void BuildR03(Transform room, out Transform hubLedge, out Transform drawbridge, out Transform chasm)
@@ -322,6 +364,59 @@ public static class SighingShoreGreybox
         }
 
         GreyboxDressing.FinishHitProp(lockChain, new Vector2(0.6f, 1.6f), GreyboxDressing.DustColor);
+
+        GreyboxDressing.WaterStrip(room, new Vector2(43.25f, -8.05f), new Vector2(8.5f, 0.16f), 1.2f);
+        GreyboxDressing.AmbientMotes(room, new Vector2(39.5f, -5.4f), new Vector2(24f, 4.6f));
+        GreyboxDressing.MoteTrail(room, new Vector2(32.4f, -6.2f), new Vector2(48.6f, -6.4f), 11);
+        GreyboxDressing.BreakableUrn(room, "R03_UrnA", 31.8f, FloorTop);
+        GreyboxDressing.BreakableUrn(room, "R03_UrnB", 38.1f, FloorTop);
+        GreyboxDressing.BreakableUrn(room, "R03_UrnC", 45.6f, FloorTop);
+        BuildShade(room);
+        DressGroundR03(room);
+        GreyboxDressing.FinishRoomLife(room, room.GetComponent<RoomArea>());
+    }
+
+    private static void DressGroundR03(Transform room)
+    {
+        GreyboxDressing.EdgeHighlight(room, new Vector2(33.75f, FloorTop + 0.02f), 14.8f);
+        GreyboxDressing.EdgeHighlight(room, new Vector2(49f, FloorTop + 0.02f), 7.4f);
+        GreyboxDressing.Rubble(room, "RubbleA", new Vector2(29.2f, FloorTop + 0.1f), 0.26f, -16f);
+        GreyboxDressing.Rubble(room, "RubbleB", new Vector2(47.8f, FloorTop + 0.1f), 0.22f, 20f);
+        GreyboxDressing.Crack(room, "CrackA", new Vector2(37.2f, FloorTop + 0.03f), 0.75f, 10f);
+        GreyboxDressing.Puddle(room, "PuddleA", new Vector2(40.2f, FloorTop + 0.04f), new Vector2(0.8f, 0.12f));
+    }
+
+    private static void BuildShade(Transform room)
+    {
+        Transform shade = GreyboxDressing.Group(room, "R03_Shade");
+        shade.position = new Vector3(48.25f, FloorTop, 0f);
+        Color ink = new Color(0.05f, 0.05f, 0.06f, 0.82f);
+        GreyboxDressing.Shape(shade, "Body", new Vector2(48.25f, FloorTop + 0.85f), new Vector2(0.42f, 1.15f), ink, 3);
+        GreyboxDressing.Shape(shade, "Head", new Vector2(48.25f, FloorTop + 1.55f), new Vector2(0.32f, 0.32f), ink, 3);
+        GreyboxDressing.Shape(shade, "Cloak", new Vector2(48.25f, FloorTop + 0.55f), new Vector2(0.62f, 0.7f), ink, 2);
+
+        GameObject labelObject = new GameObject("ShadeLine");
+        labelObject.transform.SetParent(shade, false);
+        labelObject.transform.position = new Vector3(48.25f, FloorTop + 2.15f, 0f);
+        TextMesh label = labelObject.AddComponent<TextMesh>();
+        label.text = GreyboxShade.PlaceholderLine;
+        label.fontSize = 28;
+        label.characterSize = 0.045f;
+        label.anchor = TextAnchor.MiddleCenter;
+        label.alignment = TextAlignment.Center;
+        label.color = GreyboxDressing.GlyphColor;
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        MeshRenderer renderer = labelObject.GetComponent<MeshRenderer>();
+        if (renderer != null)
+        {
+            renderer.sortingOrder = 8;
+            if (label.font != null)
+            {
+                renderer.sharedMaterial = label.font.material;
+            }
+        }
+
+        shade.gameObject.AddComponent<GreyboxShade>().Configure(label);
     }
 
     /// <summary>

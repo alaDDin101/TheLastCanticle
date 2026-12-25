@@ -71,6 +71,7 @@ public class GreyboxHitReaction : MonoBehaviour
     {
         hitFacing = facing;
         puffTimer = PuffDuration;
+        PlaceholderAudio.Play(PlaceholderAudio.Hit, 0.14f);
 
         if (topplePivot == null)
         {

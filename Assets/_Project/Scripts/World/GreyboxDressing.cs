@@ -139,18 +139,27 @@ public static class GreyboxDressing
         }
     }
 
-    /// <summary>Static chain drawn as alternating links between two points.</summary>
+    private static int chainSerial;
+
+    /// <summary>Chain drawn as alternating links, swaying slowly around its top anchor.</summary>
     public static void HangingChain(Transform parent, string name, Vector2 from, Vector2 to)
     {
         Transform chain = Group(parent, name);
+        chain.position = from;
         Vector2 delta = to - from;
         int links = Mathf.Max(2, Mathf.RoundToInt(delta.magnitude / 0.34f));
         float angle = Vector2.SignedAngle(Vector2.up, delta);
         for (int i = 0; i < links; i++)
         {
             float width = i % 2 == 0 ? 0.2f : 0.09f;
-            Shape(chain, "Link" + i, from + delta * ((i + 0.5f) / links), new Vector2(width, 0.36f), MidColor, MidOrder + 1, angle);
+            Vector2 local = delta * ((i + 0.5f) / links);
+            Shape(chain, "Link" + i, from + local, new Vector2(width, 0.36f), MidColor, MidOrder + 1, angle);
         }
+
+        int serial = chainSerial++;
+        float period = 4.4f + (serial % 3) * 0.7f;
+        float amplitude = 3.2f + (serial % 3) * 0.8f;
+        chain.gameObject.AddComponent<GreyboxChainSway>().Configure(amplitude, period, serial * 1.3f);
     }
 
     public static void Pillar(Transform parent, string name, float x, float baseY, float height)
@@ -179,7 +188,17 @@ public static class GreyboxDressing
 
     public static void FogBand(Transform parent, Vector2 center, Vector2 size)
     {
-        Shape(parent, "FogBand", center, size, FogColor, AtmosphereOrder);
+        SpriteRenderer fog = Shape(parent, "FogBand", center, size, FogColor, AtmosphereOrder);
+        float phase = center.x * 0.17f;
+        fog.gameObject.AddComponent<GreyboxFogDrift>().Configure(0.75f, 12f, phase);
+    }
+
+    public static void WaterStrip(Transform parent, Vector2 center, Vector2 size, float strength)
+    {
+        Color color = WaterColor;
+        color.a = Mathf.Clamp01(0.28f * strength);
+        SpriteRenderer strip = Shape(parent, "WaterShimmer", center, size, color, AtmosphereOrder - 1);
+        strip.gameObject.AddComponent<GreyboxWaterShimmer>().Configure(3.6f, center.x * 0.2f);
     }
 
     /// <summary>
@@ -204,6 +223,7 @@ public static class GreyboxDressing
         Shape(glyph, "Stroke", center, new Vector2(height * 0.1f, height), GlyphColor, sortingOrder, -10f);
         Shape(glyph, "TickHigh", center + new Vector2(height * 0.12f, height * 0.2f), new Vector2(height * 0.3f, height * 0.08f), GlyphColor, sortingOrder, 28f);
         Shape(glyph, "TickLow", center + new Vector2(-height * 0.1f, -height * 0.16f), new Vector2(height * 0.24f, height * 0.08f), GlyphColor, sortingOrder, 28f);
+        glyph.gameObject.AddComponent<GreyboxGlyphPulse>();
     }
 
     public static void Amphora(Transform parent, string name, float x, float baseY, float height)
@@ -246,5 +266,111 @@ public static class GreyboxDressing
         GameObject group = new GameObject(name);
         group.transform.SetParent(parent, false);
         return group.transform;
+    }
+
+    public static void AmbientMotes(Transform parent, Vector2 center, Vector2 size)
+    {
+        GameObject host = new GameObject("AshMotes");
+        host.transform.SetParent(parent, false);
+        host.transform.position = center;
+
+        ParticleSystem particles = host.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule main = particles.main;
+        main.loop = true;
+        main.playOnAwake = true;
+        main.maxParticles = 60;
+        main.startLifetime = 6f;
+        main.startSpeed = 0.18f;
+        main.startSize = 0.07f;
+        main.startColor = new Color(GlyphColor.r, GlyphColor.g, GlyphColor.b, 0.45f);
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.gravityModifier = -0.01f;
+
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.rateOverTime = 8f;
+
+        ParticleSystem.ShapeModule shape = particles.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(size.x, size.y, 0.1f);
+
+        ParticleSystem.VelocityOverLifetimeModule velocity = particles.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
+        velocity.y = new ParticleSystem.MinMaxCurve(0.02f, 0.16f);
+        velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+        ParticleSystemRenderer renderer = host.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = ParticleMaterial();
+        renderer.sortingOrder = 2;
+    }
+
+    public static void MoteTrail(Transform parent, Vector2 from, Vector2 to, int count)
+    {
+        Transform trail = Group(parent, "MemoryMoteTrail");
+        count = Mathf.Clamp(count, 8, 12);
+        for (int i = 0; i < count; i++)
+        {
+            float u = count == 1 ? 0f : i / (float)(count - 1);
+            Vector2 point = Vector2.Lerp(from, to, u);
+            point.y += Mathf.Sin(u * Mathf.PI) * 0.55f;
+            SpriteRenderer mote = Shape(trail, "Mote" + i, point, Vector2.one * 0.11f, new Color(GlyphColor.r, GlyphColor.g, GlyphColor.b, 0.7f), 2);
+            mote.gameObject.AddComponent<GreyboxMoteBob>().Configure(i * 0.7f);
+        }
+    }
+
+    public static void BreakableUrn(Transform parent, string name, float x, float baseY)
+    {
+        Transform urn = BeginHitProp(parent, name, new Vector2(x, baseY + 0.42f));
+        Color body = RustColor * 0.85f + MidColor * 0.15f;
+        Shape(urn, "Body", new Vector2(x, baseY + 0.38f), new Vector2(0.42f, 0.52f), body, PropOrder);
+        Shape(urn, "Neck", new Vector2(x, baseY + 0.7f), new Vector2(0.18f, 0.18f), body, PropOrder);
+        Shape(urn, "Lip", new Vector2(x, baseY + 0.82f), new Vector2(0.3f, 0.08f), body, PropOrder);
+        DummyTarget target = FinishHitProp(urn, new Vector2(0.5f, 0.85f), DustColor);
+        urn.gameObject.AddComponent<GreyboxBreakable>().Configure(target);
+    }
+
+    public static void EdgeHighlight(Transform parent, Vector2 center, float width)
+    {
+        Shape(parent, "EdgeHighlight", center, new Vector2(width, 0.03f), new Color(0.38f, 0.42f, 0.43f, 0.4f), 2);
+    }
+
+    public static void Rubble(Transform parent, string name, Vector2 position, float scale, float rotation)
+    {
+        SpriteRenderer rock = Shape(parent, name, position, new Vector2(scale, scale * 0.7f), new Color(0.28f, 0.27f, 0.26f, 1f), 2, rotation);
+        rock.sprite = HazardGreybox.TriangleSprite();
+    }
+
+    public static void Crack(Transform parent, string name, Vector2 position, float length, float rotation)
+    {
+        Shape(parent, name, position, new Vector2(length, 0.035f), new Color(0.08f, 0.08f, 0.09f, 0.8f), 2, rotation);
+    }
+
+    public static void Puddle(Transform parent, string name, Vector2 position, Vector2 size)
+    {
+        Color color = WaterColor;
+        color.a = 0.35f;
+        Shape(parent, name, position, size, color, 2);
+    }
+
+    public static void FinishRoomLife(Transform room, RoomArea area)
+    {
+        GreyboxRoomLife life = room.gameObject.AddComponent<GreyboxRoomLife>();
+        life.Configure(area);
+    }
+
+    private static Material particleMaterial;
+
+    private static Material ParticleMaterial()
+    {
+        if (particleMaterial == null)
+        {
+            Shader shader = Shader.Find("Sprites/Default");
+            particleMaterial = new Material(shader != null ? shader : Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            particleMaterial.name = "GreyboxMoteParticle";
+            particleMaterial.mainTexture = SharedSprite.texture;
+        }
+
+        return particleMaterial;
     }
 }
