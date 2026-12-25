@@ -17,7 +17,7 @@ public class TutorialPrompt : MonoBehaviour
         mesh.characterSize = 0.08f;
         mesh.anchor = TextAnchor.MiddleCenter;
         mesh.alignment = TextAlignment.Center;
-        mesh.color = new Color(0.95f, 0.88f, 0.7f, 0.95f);
+        mesh.color = GreyboxDressing.GlyphColor;
         mesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         MeshRenderer renderer = promptObject.GetComponent<MeshRenderer>();

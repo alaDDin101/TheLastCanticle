@@ -37,6 +37,9 @@ public class SighingShoreScene : MonoBehaviour
         transition.ConfigureStartRoom(rooms.R01);
 
         GameObject player = GameObject.Find("Player");
+        GreyboxPlayerFeedback.Attach(player);
+        StartAmbient();
+
         if (player != null)
         {
             player.transform.position = rooms.SpawnR01.position;
@@ -47,6 +50,17 @@ public class SighingShoreScene : MonoBehaviour
                 body.linearVelocity = Vector2.zero;
             }
         }
+    }
+
+    private void StartAmbient()
+    {
+        AudioSource source = gameObject.AddComponent<AudioSource>();
+        source.clip = PlaceholderAudio.Ambient;
+        source.loop = true;
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.volume = 0.16f;
+        source.Play();
     }
 
     private static void HideCopiedTestRoomDressing()

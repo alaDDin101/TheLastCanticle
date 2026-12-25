@@ -22,6 +22,12 @@ public class DummyTarget : MonoBehaviour
     public int LastHitId => hitId;
     public bool GrantsResource => grantsResource;
 
+    /// <summary>Visual multiplier on the hit shake. 1 keeps the default shake.</summary>
+    public float ShakeScale { get; set; } = 1f;
+
+    /// <summary>Raised with the attacker's facing for each registered hit. Visual feedback only.</summary>
+    public event System.Action<int> HitLanded;
+
     public void SetGrantsResource(bool grants)
     {
         grantsResource = grants;
@@ -30,6 +36,12 @@ public class DummyTarget : MonoBehaviour
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null)
+        {
+            // Greybox props are built from child quads; the first one flashes.
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
+
         if (spriteRenderer != null)
         {
             baseColor = spriteRenderer.color;
@@ -58,6 +70,7 @@ public class DummyTarget : MonoBehaviour
             spriteRenderer.color = flashColor;
         }
 
+        HitLanded?.Invoke(lastHitFacing);
         return true;
     }
 
@@ -76,7 +89,7 @@ public class DummyTarget : MonoBehaviour
         {
             shakeTimer -= Time.deltaTime;
             float fade = Mathf.Clamp01(shakeTimer / shakeDuration);
-            float offsetX = Mathf.Sin(Time.time * 70f) * shakeAmount * fade;
+            float offsetX = Mathf.Sin(Time.time * 70f) * shakeAmount * ShakeScale * fade;
             float knockback = knockbackDistance * fade * lastHitFacing;
             transform.position = restPosition + new Vector3(offsetX + knockback, 0f, 0f);
 
