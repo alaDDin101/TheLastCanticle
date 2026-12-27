@@ -25,3 +25,25 @@ hub level; optionals in far columns. Unity: place each room root at
 (world_x_units, world_y_units); NEVER all at (0,0). World map:
 First-Breach-World-Layout-V3-NoOverlap.png. Generator/fix script:
 ~/workspace/tools/tiled/fix_first_breach_vertical_v3.py.
+
+## v4 edge-portal walk-through fix (Farouk 2026-12-27)
+Farouk: doors must NOT sit in the middle of a room with a button press.
+ALL First Breach entries/exits are openings carved in the room EDGE —
+side wall, ceiling, or floor — walked/jumped/fallen through, Hollow
+Knight / Silksong style. Interact-doors are rare and late-game only
+(Elden Ring style); none exist in First Breach. (R20's internal
+repeat-doors are its optional puzzle, not a room transition.)
+- Main progression: climb out through the CEILING, enter next room
+  through its FLOOR (vertical ascent preserved).
+- Branches/wings: walk through SIDE WALLS at floor level
+  (hub R04 west wall -> R05, east wall -> R09).
+- Shortcuts/optionals: drop through FLOOR openings (R08/R12 -> hub
+  ceiling balconies, R04 floor -> R17 cistern / R23 vault).
+- Objects: Portal_<target>_<edge>, type room_transition (or room_entry
+  for one-way drop landings), properties target_room/edge/
+  walk_through=true/requires_interact=false/gate. Old Door*/ExitNext
+  objects removed. Gates (Beatific Step, First Verse, vault key) block
+  the opening/ledge, never a button prompt.
+- World placement unchanged from v3: world-layout-v4.json/csv,
+  bounding boxes verified ZERO overlap.
+- Generator: ~/workspace/tools/tiled/fix_first_breach_edge_portals_v4.py

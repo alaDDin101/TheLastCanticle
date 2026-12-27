@@ -1,0 +1,218 @@
+[
+ {
+  "room": "R01",
+  "file": "R01-The-Pit-of-First-Waking.tmx",
+  "w_units": 50,
+  "h_units": 22,
+  "world_x": -25,
+  "world_y": 0,
+  "portals": "ceiling->R02"
+ },
+ {
+  "room": "R02",
+  "file": "R02-Gallery-of-Repeated-Falls.tmx",
+  "w_units": 63,
+  "h_units": 22,
+  "world_x": -32,
+  "world_y": 30,
+  "portals": "floor->R01; ceiling->R03"
+ },
+ {
+  "room": "R03",
+  "file": "R03-The-Unchained-Stair.tmx",
+  "w_units": 55,
+  "h_units": 27,
+  "world_x": -28,
+  "world_y": 60,
+  "portals": "floor->R02; ceiling->R04"
+ },
+ {
+  "room": "R04",
+  "file": "R04-Threshold-of-Listening.tmx",
+  "w_units": 78,
+  "h_units": 34,
+  "world_x": -39,
+  "world_y": 95,
+  "portals": "floor->R03; west->R05; ceiling->R08 [drop shortcut] one-way; east->R09; ceiling->R12 [drop shortcut to hub high ledge] one-way; ceiling->R13 [First Verse + Beatific Step (Gate of Two Witnesses)]; floor->R17 [Beatific Step]; floor->R23 [vault key (Aurelian quest)]"
+ },
+ {
+  "room": "R05",
+  "file": "R05-Cells-of-the-Counted.tmx",
+  "w_units": 70,
+  "h_units": 25,
+  "world_x": -145,
+  "world_y": 95,
+  "portals": "east->R04; ceiling->R06; west->R20 [optional]"
+ },
+ {
+  "room": "R06",
+  "file": "R06-The-Ledger-Without-Names.tmx",
+  "w_units": 55,
+  "h_units": 22,
+  "world_x": -138,
+  "world_y": 128,
+  "portals": "floor->R05; ceiling->R07; west->R21 [optional]; east->R18 [Aurelian quest]"
+ },
+ {
+  "room": "R07",
+  "file": "R07-Vault-of-Sealed-Mouths.tmx",
+  "w_units": 59,
+  "h_units": 27,
+  "world_x": -140,
+  "world_y": 158,
+  "portals": "floor->R06; ceiling->R08"
+ },
+ {
+  "room": "R08",
+  "file": "R08-Chamber-of-the-First-Verse.tmx",
+  "w_units": 48,
+  "h_units": 25,
+  "world_x": -134,
+  "world_y": 193,
+  "portals": "floor->R07; floor->R04 [drop shortcut] one-way"
+ },
+ {
+  "room": "R09",
+  "file": "R09-Span-of-Broken-Teeth.tmx",
+  "w_units": 74,
+  "h_units": 27,
+  "world_x": 73,
+  "world_y": 95,
+  "portals": "west->R04; ceiling->R10"
+ },
+ {
+  "room": "R10",
+  "file": "R10-The-Hanging-Road.tmx",
+  "w_units": 48,
+  "h_units": 59,
+  "world_x": 86,
+  "world_y": 130,
+  "portals": "floor->R09; ceiling->R11; east->R19 [Beatific Step or hard jump]"
+ },
+ {
+  "room": "R11",
+  "file": "R11-Trial-of-the-Empty-Step.tmx",
+  "w_units": 63,
+  "h_units": 29,
+  "world_x": 78,
+  "world_y": 197,
+  "portals": "floor->R10; ceiling->R12"
+ },
+ {
+  "room": "R12",
+  "file": "R12-Ledge-of-Returning.tmx",
+  "w_units": 70,
+  "h_units": 27,
+  "world_x": 75,
+  "world_y": 234,
+  "portals": "floor->R11; floor->R04 [drop shortcut to hub high ledge] one-way; east->R22 [Beatific Step]"
+ },
+ {
+  "room": "R13",
+  "file": "R13-Gate-of-Two-Witnesses.tmx",
+  "w_units": 55,
+  "h_units": 29,
+  "world_x": -28,
+  "world_y": 269,
+  "portals": "floor->R04 [First Verse + Beatific Step (Gate of Two Witnesses)]; ceiling->R14; floor->R04 [chain-lift drop shortcut back to hub] one-way"
+ },
+ {
+  "room": "R14",
+  "file": "R14-Ascent-of-the-Barrier.tmx",
+  "w_units": 63,
+  "h_units": 49,
+  "world_x": -32,
+  "world_y": 306,
+  "portals": "floor->R13; ceiling->R15; west->R24 [secret crack]"
+ },
+ {
+  "room": "R15",
+  "file": "R15-Antechamber-of-Eternity.tmx",
+  "w_units": 48,
+  "h_units": 22,
+  "world_x": -24,
+  "world_y": 363,
+  "portals": "floor->R14; ceiling->R16"
+ },
+ {
+  "room": "R16",
+  "file": "R16-The-Breach-Itself.tmx",
+  "w_units": 39,
+  "h_units": 22,
+  "world_x": -20,
+  "world_y": 393,
+  "portals": "floor->R15; ceiling->ASCENT [boss victory opens ascent]"
+ },
+ {
+  "room": "R17",
+  "file": "R17-Cistern-of-Ash.tmx",
+  "w_units": 43,
+  "h_units": 22,
+  "world_x": -226,
+  "world_y": 60,
+  "portals": "ceiling->R04 [Beatific Step]"
+ },
+ {
+  "room": "R18",
+  "file": "R18-Cell-of-the-King-Who-Wasnt.tmx",
+  "w_units": 35,
+  "h_units": 22,
+  "world_x": -222,
+  "world_y": 193,
+  "portals": "west->R06 [Aurelian quest]"
+ },
+ {
+  "room": "R19",
+  "file": "R19-Roost-of-Calcified-Wings.tmx",
+  "w_units": 50,
+  "h_units": 27,
+  "world_x": 180,
+  "world_y": 130,
+  "portals": "west->R10 [Beatific Step or hard jump]"
+ },
+ {
+  "room": "R20",
+  "file": "R20-The-Room-That-Repeats.tmx",
+  "w_units": 39,
+  "h_units": 22,
+  "world_x": -224,
+  "world_y": 95,
+  "portals": "east->R05 [optional]"
+ },
+ {
+  "room": "R21",
+  "file": "R21-Shrine-of-the-Uncounted.tmx",
+  "w_units": 39,
+  "h_units": 22,
+  "world_x": -224,
+  "world_y": 128,
+  "portals": "east->R06 [optional]"
+ },
+ {
+  "room": "R22",
+  "file": "R22-High-Gallery-of-Names.tmx",
+  "w_units": 43,
+  "h_units": 41,
+  "world_x": 184,
+  "world_y": 234,
+  "portals": "west->R12 [Beatific Step]"
+ },
+ {
+  "room": "R23",
+  "file": "R23-Vault-Beneath-the-Gate.tmx",
+  "w_units": 39,
+  "h_units": 22,
+  "world_x": 186,
+  "world_y": 60,
+  "portals": "ceiling->R04 [vault key (Aurelian quest)]"
+ },
+ {
+  "room": "R24",
+  "file": "R24-The-Outer-Dark.tmx",
+  "w_units": 31,
+  "h_units": 22,
+  "world_x": -220,
+  "world_y": 306,
+  "portals": "east->R14 [secret crack]"
+ }
+]
