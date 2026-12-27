@@ -1,0 +1,25 @@
+room,file,w_units,h_units,world_x,world_y,portals
+R01,R01-The-Pit-of-First-Waking.tmx,50,22,-25,0,ceiling->R02
+R02,R02-Gallery-of-Repeated-Falls.tmx,63,22,-32,30,floor->R01; ceiling->R03
+R03,R03-The-Unchained-Stair.tmx,55,27,-28,60,floor->R02; ceiling->R04
+R04,R04-Threshold-of-Listening.tmx,78,34,-39,95,floor->R03; west->R05; ceiling->R08 [drop shortcut] one-way; east->R09; ceiling->R12 [drop shortcut to hub high ledge] one-way; ceiling->R13 [First Verse + Beatific Step (Gate of Two Witnesses)]; floor->R17 [Beatific Step]; floor->R23 [vault key (Aurelian quest)]
+R05,R05-Cells-of-the-Counted.tmx,70,25,-145,95,east->R04; ceiling->R06; west->R20 [optional]
+R06,R06-The-Ledger-Without-Names.tmx,55,22,-138,128,floor->R05; ceiling->R07; west->R21 [optional]; east->R18 [Aurelian quest]
+R07,R07-Vault-of-Sealed-Mouths.tmx,59,27,-140,158,floor->R06; ceiling->R08
+R08,R08-Chamber-of-the-First-Verse.tmx,48,25,-134,193,floor->R07; floor->R04 [drop shortcut] one-way
+R09,R09-Span-of-Broken-Teeth.tmx,74,27,73,95,west->R04; ceiling->R10
+R10,R10-The-Hanging-Road.tmx,48,59,86,130,floor->R09; ceiling->R11; east->R19 [Beatific Step or hard jump]
+R11,R11-Trial-of-the-Empty-Step.tmx,63,29,78,197,floor->R10; ceiling->R12
+R12,R12-Ledge-of-Returning.tmx,70,27,75,234,floor->R11; floor->R04 [drop shortcut to hub high ledge] one-way; east->R22 [Beatific Step]
+R13,R13-Gate-of-Two-Witnesses.tmx,55,29,-28,269,floor->R04 [First Verse + Beatific Step (Gate of Two Witnesses)]; ceiling->R14; floor->R04 [chain-lift drop shortcut back to hub] one-way
+R14,R14-Ascent-of-the-Barrier.tmx,63,49,-32,306,floor->R13; ceiling->R15; west->R24 [secret crack]
+R15,R15-Antechamber-of-Eternity.tmx,48,22,-24,363,floor->R14; ceiling->R16
+R16,R16-The-Breach-Itself.tmx,39,22,-20,393,floor->R15; ceiling->ASCENT [boss victory opens ascent]
+R17,R17-Cistern-of-Ash.tmx,43,22,-226,60,ceiling->R04 [Beatific Step]
+R18,R18-Cell-of-the-King-Who-Wasnt.tmx,35,22,-222,193,west->R06 [Aurelian quest]
+R19,R19-Roost-of-Calcified-Wings.tmx,50,27,180,130,west->R10 [Beatific Step or hard jump]
+R20,R20-The-Room-That-Repeats.tmx,39,22,-224,95,east->R05 [optional]
+R21,R21-Shrine-of-the-Uncounted.tmx,39,22,-224,128,east->R06 [optional]
+R22,R22-High-Gallery-of-Names.tmx,43,41,184,234,west->R12 [Beatific Step]
+R23,R23-Vault-Beneath-the-Gate.tmx,39,22,186,60,ceiling->R04 [vault key (Aurelian quest)]
+R24,R24-The-Outer-Dark.tmx,31,22,-220,306,east->R14 [secret crack]
