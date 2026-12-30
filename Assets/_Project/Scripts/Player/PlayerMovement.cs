@@ -59,6 +59,8 @@ public class PlayerMovement : MonoBehaviour
 
     public int Facing { get; private set; } = 1;
     public bool IsLedgeHanging => isLedgeHanging;
+    public bool IsOnLedge => isLedgeHanging || isLedgeClimbingUp;
+    public Vector2 MoveInput => moveInput;
 
 
     public bool IsGrounded()
@@ -136,6 +138,21 @@ public class PlayerMovement : MonoBehaviour
         jumpCutApplied = false;
         jumpCutRequested = false;
         jumpLockUntilAirborne = false;
+    }
+    public void ApplyPogoBounce(float bounceVelocity)
+    {
+        if (rb == null)
+        {
+            return;
+        }
+
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, bounceVelocity);
+        coyoteTimer = 0f;
+        jumpBufferTimer = 0f;
+        isJumping = false;
+        jumpCutApplied = false;
+        jumpCutRequested = false;
+        jumpLockUntilAirborne = true;
     }
 
     /// <summary>

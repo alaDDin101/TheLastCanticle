@@ -9,6 +9,10 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField] private float hitboxDuration = 0.1f;
     [SerializeField] private Vector2 hitboxSize = new Vector2(0.95f, 1.2f);
     [SerializeField] private float hitboxOffset = 0.72f;
+    [Header("Down Attack / Pogo")]
+    [SerializeField] private Vector2 downHitboxSize = new Vector2(1.2f, 0.95f);
+    [SerializeField] private float downHitboxOffset = 0.85f;
+    [SerializeField] private float pogoBounceVelocity = 11.5f;
     [SerializeField] private LayerMask hitMask = ~0;
 
     private PlayerMovement movement;
@@ -19,6 +23,8 @@ public class PlayerAttack : MonoBehaviour
     private bool attackPressed;
     private int swingFacing = 1;
     private bool swingHasHit;
+    private bool swingIsDown;
+    private bool pogoApplied;
 
     public bool IsAttacking => hitboxTimer > 0f;
     public int SwingCount { get; private set; }
@@ -48,6 +54,8 @@ public class PlayerAttack : MonoBehaviour
         attackPressed = false;
         cooldownTimer = 0f;
         hitboxTimer = 0f;
+        swingIsDown = false;
+        pogoApplied = false;
     }
 
     public void OnAttack(InputValue value)
@@ -96,6 +104,10 @@ public class PlayerAttack : MonoBehaviour
 
         // Lock facing for the whole swing so turning mid-swing cannot flip the hitbox.
         swingFacing = movement.Facing;
+        swingIsDown = !movement.IsGrounded()
+                        && !movement.IsOnLedge
+                        && movement.MoveInput.y < -0.5f;
+        pogoApplied = false;
         swingHasHit = false;
         cooldownTimer = attackCooldown;
         hitboxTimer = hitboxDuration;
@@ -106,7 +118,7 @@ public class PlayerAttack : MonoBehaviour
     private void ResolveHits()
     {
         Vector2 center = GetHitboxCenter();
-        Collider2D[] hits = Physics2D.OverlapBoxAll(center, hitboxSize, 0f, hitMask);
+        Collider2D[] hits = Physics2D.OverlapBoxAll(center, GetHitboxSize(), 0f, hitMask);
         for (int i = 0; i < hits.Length; i++)
         {
             DummyTarget dummy = hits[i].GetComponent<DummyTarget>();
@@ -115,23 +127,63 @@ public class PlayerAttack : MonoBehaviour
                 dummy = hits[i].GetComponentInParent<DummyTarget>();
             }
 
-            if (dummy != null && dummy.ReceiveHit(swingFacing) && !swingHasHit)
+            if (dummy != null)
             {
-                // One landed swing = one SwingHit, however many frames the hitbox overlaps.
-                swingHasHit = true;
-                if (dummy.GrantsResource)
+                if (!swingHasHit && dummy.ReceiveHit(swingFacing))
                 {
-                    SwingHit?.Invoke();
+                    swingHasHit = true;
+                    if (dummy.GrantsResource)
+                    {
+                        SwingHit?.Invoke();
+                    }
+
+                    TryPogo();
+                }
+
+                continue;
+            }
+
+            if (swingIsDown)
+            {
+                DamageZone zone = hits[i].GetComponent<DamageZone>();
+                if (zone == null)
+                {
+                    zone = hits[i].GetComponentInParent<DamageZone>();
+                }
+
+                if (zone != null && zone.AllowPogo)
+                {
+                    TryPogo();
                 }
             }
         }
     }
 
+    private void TryPogo()
+    {
+        if (!swingIsDown || pogoApplied)
+        {
+            return;
+        }
+
+        pogoApplied = true;
+        movement.ApplyPogoBounce(pogoBounceVelocity);
+    }
+
     private Vector2 GetHitboxCenter()
     {
+        if (swingIsDown)
+        {
+            return (Vector2)transform.position + new Vector2(0f, -downHitboxOffset);
+        }
+
         return (Vector2)transform.position + new Vector2(hitboxOffset * swingFacing, 0f);
     }
 
+    private Vector2 GetHitboxSize()
+    {
+        return swingIsDown ? downHitboxSize : hitboxSize;
+    }
     private void CacheAttackAction()
     {
         if (attackAction != null)
@@ -160,7 +212,10 @@ public class PlayerAttack : MonoBehaviour
         }
 
         Gizmos.color = Color.red;
-        Vector2 center = (Vector2)transform.position + new Vector2(hitboxOffset * facing, 0f);
-        Gizmos.DrawWireCube(center, hitboxSize);
+        Vector2 center = IsAttacking
+            ? GetHitboxCenter()
+            : (Vector2)transform.position + new Vector2(hitboxOffset * facing, 0f);
+        Gizmos.DrawWireCube(center, IsAttacking ? GetHitboxSize() : hitboxSize);
+
     }
 }
