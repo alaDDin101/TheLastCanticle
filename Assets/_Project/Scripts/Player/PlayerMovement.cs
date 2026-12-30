@@ -53,6 +53,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 ledgeStartPosition;
     private Vector2 ledgeTargetPosition;
     private float ledgeHangTimer;
+    private float recoilTimer;
+    private float recoilVelocityX;
 
     private float defaultGravityScale;
     private PlayerHealth health;
@@ -132,6 +134,8 @@ public class PlayerMovement : MonoBehaviour
     public void ResetForRespawn()
     {
         StopLedgeHang();
+        recoilTimer = 0f;
+        recoilVelocityX = 0f;
         jumpBufferTimer = 0f;
         coyoteTimer = 0f;
         isJumping = false;
@@ -153,6 +157,19 @@ public class PlayerMovement : MonoBehaviour
         jumpCutApplied = false;
         jumpCutRequested = false;
         jumpLockUntilAirborne = true;
+        recoilTimer = 0f;
+        recoilVelocityX = 0f;
+    }
+    public void ApplyAttackRecoil(int direction, float speed, float duration)
+    {
+        if (rb == null || IsOnLedge)
+        {
+            return;
+        }
+
+        recoilVelocityX = direction * speed;
+        recoilTimer = duration;
+        rb.linearVelocity = new Vector2(recoilVelocityX, rb.linearVelocity.y);
     }
 
     /// <summary>
@@ -353,6 +370,8 @@ public class PlayerMovement : MonoBehaviour
             horizontalInput = 0f;
             jumpBufferTimer = 0f;
             StopLedgeHang();
+            recoilTimer = 0f;
+            recoilVelocityX = 0f;
         }
 
         if (isLedgeClimbingUp)
@@ -398,6 +417,19 @@ public class PlayerMovement : MonoBehaviour
                 rb.linearVelocity = new Vector2(0f, -1f);
             }
 
+            TickJumpBuffer();
+            return;
+        }
+        if (recoilTimer > 0f)
+        {
+            recoilTimer = Mathf.Max(0f, recoilTimer - Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector2(recoilVelocityX, rb.linearVelocity.y);
+            TryConsumeJump();
+            ApplyJumpCut();
+            if (rb.linearVelocity.y < -maxFallSpeed)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, -maxFallSpeed);
+            }
             TickJumpBuffer();
             return;
         }
