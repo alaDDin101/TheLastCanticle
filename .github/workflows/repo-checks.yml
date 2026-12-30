@@ -1,0 +1,33 @@
+name: repo-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: repo-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate workflow YAML
+        run: |
+          ruby -ryaml -e '
+            Dir[".github/workflows/*.{yml,yaml}"].each do |f|
+              doc = YAML.safe_load(File.read(f))
+              abort "#{f}: missing jobs" unless doc.is_a?(Hash) && doc["jobs"].is_a?(Hash)
+              puts "YAML OK: #{f}"
+            end'
+
+      - name: Check orphan and missing .meta files
+        run: python3 .github/scripts/repo_checks.py meta
+
+      - name: Check file sizes (max 25 MB)
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/repo_checks.py size
