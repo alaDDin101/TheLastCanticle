@@ -5,7 +5,17 @@ using UnityEngine.InputSystem;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 8f;
+    [SerializeField] private float moveSpeed = 5.5f;
+    [SerializeField] private float accelerationTime = 0.08f;
+    [SerializeField] private float decelerationTime = 0.05f;
+    [SerializeField] private float maxFallSpeed = 20f;
+
+    [Header("Ledge Climb")]
+    [SerializeField] private float ledgeCheckDistance = 0.65f;
+    [SerializeField] private float ledgeClimbTime = 0.25f;
+    [SerializeField] private float ledgeRegrabCooldown = 0.25f;
+    [SerializeField] private float ledgeHangPauseTime = 0.08f;
+    [SerializeField] private float ledgeAwayGraceTime = 0.15f;
 
     [Header("Jump")]
     [SerializeField] private float jumpVelocity = 13.8f;
@@ -33,8 +43,23 @@ public class PlayerMovement : MonoBehaviour
     private float jumpBufferTimer;
     private Transform facingMarker;
     private SpriteRenderer bodyRenderer;
+    private bool isLedgeHanging;
+    private bool isLedgeClimbingUp;
+    private float ledgeEdgeX;
+    private float ledgeTopY;
+    private int ledgeDirection;
+    private float ledgeClimbTimer;
+    private float ledgeCooldownTimer;
+    private Vector2 ledgeStartPosition;
+    private Vector2 ledgeTargetPosition;
+    private float ledgeHangTimer;
+
+    private float defaultGravityScale;
+    private PlayerHealth health;
 
     public int Facing { get; private set; } = 1;
+    public bool IsLedgeHanging => isLedgeHanging;
+
 
     public bool IsGrounded()
     {
@@ -59,6 +84,12 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        defaultGravityScale = rb.gravityScale;
+        health = GetComponent<PlayerHealth>();
+        if (health != null)
+        {
+            health.Damaged += StopLedgeHang;
+        }
         playerInput = GetComponent<PlayerInput>();
 
         if (groundCheck == null)
@@ -84,6 +115,13 @@ public class PlayerMovement : MonoBehaviour
     {
         CacheJumpAction();
     }
+    private void OnDestroy()
+    {
+        if (health != null)
+        {
+            health.Damaged -= StopLedgeHang;
+        }
+    }
 
     /// <summary>
     /// Clears jump/coyote state so input buffered while control was off
@@ -91,6 +129,7 @@ public class PlayerMovement : MonoBehaviour
     /// </summary>
     public void ResetForRespawn()
     {
+        StopLedgeHang();
         jumpBufferTimer = 0f;
         coyoteTimer = 0f;
         isJumping = false;
@@ -151,7 +190,116 @@ public class PlayerMovement : MonoBehaviour
 
         jumpHeld = held;
     }
+    private bool TryStartLedgeHang(bool isGrounded, float horizontalInput)
+    {
+        if (isGrounded || InputLocked || ledgeCooldownTimer > 0f)
+        {
+            return false;
+        }
 
+        if (horizontalInput * Facing <= 0f || rb.linearVelocity.y > 3f)
+        {
+            return false;
+        }
+
+        Vector2 origin = rb.position + Vector2.up * 0.15f;
+        RaycastHit2D hit = Physics2D.Raycast(
+            origin,
+            Vector2.right * Facing,
+            ledgeCheckDistance,
+            groundLayer
+        );
+
+        if (hit.collider == null)
+        {
+            return false;
+        }
+
+        float topY = hit.collider.bounds.max.y;
+        float edgeX = Facing > 0
+            ? hit.collider.bounds.min.x
+            : hit.collider.bounds.max.x;
+
+        float topOffset = topY - rb.position.y;
+        if (topOffset < 0.05f || topOffset > 0.85f)
+        {
+            return false;
+        }
+
+        Vector2 aboveLedge = new Vector2(
+            edgeX + Facing * 0.45f,
+            topY + 0.55f
+        );
+        if (Physics2D.OverlapCircle(aboveLedge, 0.32f, groundLayer) != null)
+        {
+            return false;
+        }
+
+        isLedgeHanging = true;
+        ledgeHangTimer = 0f;
+        ledgeDirection = Facing;
+        ledgeEdgeX = edgeX;
+        ledgeTopY = topY;
+        rb.gravityScale = 0f;
+        rb.linearVelocity = Vector2.zero;
+        rb.position = new Vector2(edgeX - Facing * 0.43f, topY - 0.38f);
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        isJumping = false;
+        jumpCutApplied = false;
+        jumpCutRequested = false;
+        return true;
+    }
+
+    public void StopLedgeHang()
+    {
+        if (!isLedgeHanging && !isLedgeClimbingUp)
+        {
+            return;
+        }
+
+        isLedgeHanging = false;
+        isLedgeClimbingUp = false;
+        ledgeCooldownTimer = ledgeRegrabCooldown;
+        if (rb != null)
+        {
+            rb.gravityScale = defaultGravityScale;
+        }
+    }
+
+    private void StartLedgeClimbUp()
+    {
+        isLedgeHanging = false;
+        isLedgeClimbingUp = true;
+        ledgeClimbTimer = 0f;
+        ledgeStartPosition = rb.position;
+        ledgeTargetPosition = new Vector2(
+            ledgeEdgeX + ledgeDirection * 0.48f,
+            ledgeTopY + 0.56f
+        );
+        jumpBufferTimer = 0f;
+    }
+
+    private void UpdateLedgeClimbUp()
+    {
+        ledgeClimbTimer += Time.fixedDeltaTime;
+        float t = Mathf.Clamp01(
+            ledgeClimbTimer / Mathf.Max(0.01f, ledgeClimbTime)
+        );
+        rb.MovePosition(Vector2.Lerp(
+            ledgeStartPosition,
+            ledgeTargetPosition,
+            t
+        ));
+        rb.linearVelocity = Vector2.zero;
+
+        if (t >= 1f)
+        {
+            isLedgeClimbingUp = false;
+            rb.gravityScale = defaultGravityScale;
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
     private void CacheJumpAction()
     {
         if (jumpAction != null)
@@ -169,20 +317,72 @@ public class PlayerMovement : MonoBehaviour
             jumpAction = playerInput.actions.FindAction("Jump");
         }
     }
-
     private void FixedUpdate()
     {
         bool isGrounded = IsGrounded();
         UpdateCoyoteAndJumpLock(isGrounded);
+        ledgeCooldownTimer = Mathf.Max(
+            0f,
+            ledgeCooldownTimer - Time.fixedDeltaTime
+        );
 
-        // Immediate horizontal movement and stopping.
         float horizontalInput =
             Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : 0f;
+        float verticalInput =
+            Mathf.Abs(moveInput.y) > 0.01f ? moveInput.y : 0f;
 
         if (InputLocked)
         {
             horizontalInput = 0f;
             jumpBufferTimer = 0f;
+            StopLedgeHang();
+        }
+
+        if (isLedgeClimbingUp)
+        {
+            UpdateLedgeClimbUp();
+            TickJumpBuffer();
+            return;
+        }
+
+        if (isLedgeHanging)
+        {
+            rb.linearVelocity = Vector2.zero;
+            ledgeHangTimer += Time.fixedDeltaTime;
+
+            bool holdingToward = horizontalInput * ledgeDirection > 0.5f;
+            bool holdingAway = horizontalInput * ledgeDirection < -0.5f;
+
+            if (verticalInput < -0.5f)
+            {
+                StopLedgeHang();
+                rb.linearVelocity = new Vector2(0f, -1f);
+            }
+            else if (jumpBufferTimer > 0f && holdingAway)
+            {
+                // Wall jump not implemented yet: drop with push away.
+                StopLedgeHang();
+                rb.linearVelocity = new Vector2(
+                    -ledgeDirection * moveSpeed * 0.6f,
+                    -1f
+                );
+                jumpBufferTimer = 0f;
+            }
+            else if (ledgeHangTimer >= ledgeHangPauseTime &&
+                     (holdingToward ||
+                      verticalInput > 0.5f ||
+                      jumpBufferTimer > 0f))
+            {
+                StartLedgeClimbUp();
+            }
+            else if (ledgeHangTimer >= ledgeAwayGraceTime && holdingAway)
+            {
+                StopLedgeHang();
+                rb.linearVelocity = new Vector2(0f, -1f);
+            }
+
+            TickJumpBuffer();
+            return;
         }
 
         if (horizontalInput > 0f)
@@ -194,15 +394,41 @@ public class PlayerMovement : MonoBehaviour
             SetFacing(-1);
         }
 
+        if (TryStartLedgeHang(isGrounded, horizontalInput))
+        {
+            TickJumpBuffer();
+            return;
+        }
+
+        float targetSpeed = horizontalInput * moveSpeed;
+        float rampTime = horizontalInput != 0f
+            ? accelerationTime
+            : decelerationTime;
+        float newHorizontalSpeed = Mathf.MoveTowards(
+            rb.linearVelocity.x,
+            targetSpeed,
+            moveSpeed / Mathf.Max(0.01f, rampTime) * Time.fixedDeltaTime
+        );
+
         rb.linearVelocity = new Vector2(
-            horizontalInput * moveSpeed,
+            newHorizontalSpeed,
             rb.linearVelocity.y
         );
 
         TryConsumeJump();
         ApplyJumpCut();
+
+        if (rb.linearVelocity.y < -maxFallSpeed)
+        {
+            rb.linearVelocity = new Vector2(
+                rb.linearVelocity.x,
+                -maxFallSpeed
+            );
+        }
+
         TickJumpBuffer();
     }
+
 
     private void UpdateCoyoteAndJumpLock(bool isGrounded)
     {
