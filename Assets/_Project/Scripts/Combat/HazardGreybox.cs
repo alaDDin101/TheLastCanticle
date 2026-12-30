@@ -8,6 +8,8 @@ public static class HazardGreybox
 {
     public static Color SpikeColor => new Color(0.92f, 0.12f, 0.1f, 1f);
     public static Color SpikeBaseColor => new Color(0.45f, 0.05f, 0.04f, 1f);
+    public static Color PogoSpikeColor => new Color(0.15f, 0.85f, 0.3f, 1f);
+    public static Color PogoSpikeBaseColor => new Color(0.04f, 0.4f, 0.12f, 1f);
     public static Color PitFillColor => new Color(0.04f, 0.03f, 0.05f, 1f);
     public static Color PitRimColor => new Color(1f, 0.45f, 0.08f, 1f);
 
@@ -66,7 +68,7 @@ public static class HazardGreybox
         return renderer;
     }
 
-    public static void BuildSpikeTeeth(Transform parent, float width, float height, int sortingOrder)
+    public static void BuildSpikeTeeth(Transform parent, float width, float height, int sortingOrder, Color toothColor, Color baseColor)
     {
         if (parent.Find("GreyboxSpikes") != null)
         {
@@ -81,7 +83,7 @@ public static class HazardGreybox
             "SpikeBase",
             new Vector3(0f, -height * 0.42f, 0f),
             new Vector3(width, height * 0.22f, 1f),
-            SpikeBaseColor,
+            baseColor,
             sortingOrder
         );
 
@@ -97,7 +99,7 @@ public static class HazardGreybox
 
             SpriteRenderer renderer = tooth.AddComponent<SpriteRenderer>();
             renderer.sprite = TriangleSprite();
-            renderer.color = SpikeColor;
+            renderer.color = toothColor;
             renderer.sortingOrder = sortingOrder + 1;
         }
     }

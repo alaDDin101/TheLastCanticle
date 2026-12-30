@@ -10,6 +10,8 @@ using UnityEngine;
 public class DamageZone : MonoBehaviour
 {
     [SerializeField] private int damage = 1;
+    [SerializeField] private bool allowPogo;
+    public bool AllowPogo => allowPogo;
 
     private readonly Collider2D[] overlaps = new Collider2D[8];
     private Collider2D zoneCollider;
@@ -34,16 +36,20 @@ public class DamageZone : MonoBehaviour
         SpriteRenderer spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer != null)
         {
-            spriteRenderer.color = HazardGreybox.SpikeColor;
+            spriteRenderer.color = allowPogo
+                ? HazardGreybox.PogoSpikeColor
+                : HazardGreybox.SpikeColor;
         }
 
         Vector2 size = zoneCollider.bounds.size;
         HazardGreybox.BuildSpikeTeeth(
-            transform,
-            Mathf.Max(1.4f, size.x),
-            Mathf.Max(0.85f, size.y + 0.35f),
-            5
-        );
+                transform,
+                Mathf.Max(1.4f, size.x),
+                Mathf.Max(0.85f, size.y + 0.35f),
+                5,
+                allowPogo ? HazardGreybox.PogoSpikeColor : HazardGreybox.SpikeColor,
+                allowPogo ? HazardGreybox.PogoSpikeBaseColor : HazardGreybox.SpikeBaseColor
+            );
     }
 
     private void FixedUpdate()
