@@ -167,7 +167,11 @@ public class PlayerAttack : MonoBehaviour
                         SwingHit?.Invoke();
                     }
 
-             
+                    if (!swingIsDown)
+                    {
+                        StartHitstop();
+                        movement.ApplyAttackRecoil(-swingFacing, recoilSpeed, recoilDuration);
+                    }
 
                     TryPogo();
                 }
@@ -185,11 +189,7 @@ public class PlayerAttack : MonoBehaviour
 
                 if (zone != null && zone.AllowPogo)
                 {
-                    if (!swingIsDown)
-                    {
-                        StartHitstop();
-                        movement.ApplyAttackRecoil(-swingFacing, recoilSpeed, recoilDuration);
-                    }
+                    
 
                     TryPogo();
                 }
