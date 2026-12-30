@@ -13,6 +13,12 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField] private Vector2 downHitboxSize = new Vector2(1.2f, 0.95f);
     [SerializeField] private float downHitboxOffset = 0.85f;
     [SerializeField] private float pogoBounceVelocity = 11.5f;
+    [Header("Hit Feel")]
+    [SerializeField] private float hitstopDuration = 0.05f;
+    [SerializeField] private float hitstopTimeScale = 0.05f;
+    [SerializeField] private float recoilSpeed = 2.5f;
+    [SerializeField] private float recoilDuration = 0.08f;
+    [SerializeField] private float attackBufferTime = 0.15f;
     [SerializeField] private LayerMask hitMask = ~0;
 
     private PlayerMovement movement;
@@ -20,11 +26,13 @@ public class PlayerAttack : MonoBehaviour
     private InputAction attackAction;
     private float cooldownTimer;
     private float hitboxTimer;
-    private bool attackPressed;
     private int swingFacing = 1;
     private bool swingHasHit;
     private bool swingIsDown;
     private bool pogoApplied;
+    private float attackBufferTimer;
+    private float hitstopTimer;
+    private bool hitstopActive;
 
     public bool IsAttacking => hitboxTimer > 0f;
     public int SwingCount { get; private set; }
@@ -45,13 +53,18 @@ public class PlayerAttack : MonoBehaviour
     {
         CacheAttackAction();
     }
+    private void OnDisable()
+    {
+        EndHitstop();
+    }
 
     /// <summary>
     /// Drops any swing in progress and attack presses buffered while control was off.
     /// </summary>
     public void ResetForRespawn()
     {
-        attackPressed = false;
+        EndHitstop();
+        attackBufferTimer = 0f;
         cooldownTimer = 0f;
         hitboxTimer = 0f;
         swingIsDown = false;
@@ -60,18 +73,36 @@ public class PlayerAttack : MonoBehaviour
 
     public void OnAttack(InputValue value)
     {
-        if (value.isPressed)
+        if (value.isPressed && !InputLocked)
         {
-            attackPressed = true;
+            attackBufferTimer = attackBufferTime;
         }
     }
 
     private void Update()
     {
-        CacheAttackAction();
-        if (attackAction != null && attackAction.WasPressedThisFrame())
+        if (hitstopActive)
         {
-            attackPressed = true;
+            hitstopTimer -= Time.unscaledDeltaTime;
+            if (hitstopTimer <= 0f)
+            {
+                EndHitstop();
+            }
+        }
+
+        CacheAttackAction();
+        if (attackAction != null && attackAction.WasPressedThisFrame() && !InputLocked)
+        {
+            attackBufferTimer = attackBufferTime;
+        }
+
+        if (InputLocked)
+        {
+            attackBufferTimer = 0f;
+        }
+        else if (attackBufferTimer > 0f)
+        {
+            attackBufferTimer = Mathf.Max(0f, attackBufferTimer - Time.unscaledDeltaTime);
         }
 
         if (cooldownTimer > 0f)
@@ -85,22 +116,19 @@ public class PlayerAttack : MonoBehaviour
             ResolveHits();
         }
 
-        if (attackPressed)
+        if (attackBufferTimer > 0f && !InputLocked)
         {
-            attackPressed = false;
-            if (!InputLocked)
-            {
-                TryStartSwing();
-            }
+            TryStartSwing();
         }
     }
-
-    private void TryStartSwing()
+    private bool TryStartSwing()
     {
         if (cooldownTimer > 0f)
         {
-            return;
+            return false;
         }
+
+        attackBufferTimer = 0f;
 
         // Lock facing for the whole swing so turning mid-swing cannot flip the hitbox.
         swingFacing = movement.Facing;
@@ -113,6 +141,8 @@ public class PlayerAttack : MonoBehaviour
         hitboxTimer = hitboxDuration;
         SwingCount++;
         ResolveHits();
+        return true;
+
     }
 
     private void ResolveHits()
@@ -137,6 +167,12 @@ public class PlayerAttack : MonoBehaviour
                         SwingHit?.Invoke();
                     }
 
+                    if (!swingIsDown)
+                    {
+                        StartHitstop();
+                        movement.ApplyAttackRecoil(-swingFacing, recoilSpeed, recoilDuration);
+                    }
+
                     TryPogo();
                 }
 
@@ -153,6 +189,12 @@ public class PlayerAttack : MonoBehaviour
 
                 if (zone != null && zone.AllowPogo)
                 {
+                    if (!swingIsDown)
+                    {
+                        StartHitstop();
+                        movement.ApplyAttackRecoil(-swingFacing, recoilSpeed, recoilDuration);
+                    }
+
                     TryPogo();
                 }
             }
@@ -168,6 +210,29 @@ public class PlayerAttack : MonoBehaviour
 
         pogoApplied = true;
         movement.ApplyPogoBounce(pogoBounceVelocity);
+    }
+    private void StartHitstop()
+    {
+        if (hitstopDuration <= 0f)
+        {
+            return;
+        }
+
+        hitstopActive = true;
+        hitstopTimer = hitstopDuration;
+        Time.timeScale = hitstopTimeScale;
+    }
+
+    private void EndHitstop()
+    {
+        if (!hitstopActive)
+        {
+            return;
+        }
+
+        hitstopActive = false;
+        hitstopTimer = 0f;
+        Time.timeScale = 1f;
     }
 
     private Vector2 GetHitboxCenter()
