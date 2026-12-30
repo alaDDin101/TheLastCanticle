@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 8f;
+    [SerializeField] private float moveSpeed = 5.5f;
     [SerializeField] private float accelerationTime = 0.08f;
     [SerializeField] private float decelerationTime = 0.05f;
     [SerializeField] private float maxFallSpeed = 20f;
@@ -429,39 +429,6 @@ public class PlayerMovement : MonoBehaviour
         TickJumpBuffer();
     }
 
-    //private void FixedUpdate()
-    //{
-    //    bool isGrounded = IsGrounded();
-    //    UpdateCoyoteAndJumpLock(isGrounded);
-
-    //    // Immediate horizontal movement and stopping.
-    //    float horizontalInput =
-    //        Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : 0f;
-
-    //    if (InputLocked)
-    //    {
-    //        horizontalInput = 0f;
-    //        jumpBufferTimer = 0f;
-    //    }
-
-    //    if (horizontalInput > 0f)
-    //    {
-    //        SetFacing(1);
-    //    }
-    //    else if (horizontalInput < 0f)
-    //    {
-    //        SetFacing(-1);
-    //    }
-
-    //    rb.linearVelocity = new Vector2(
-    //        horizontalInput * moveSpeed,
-    //        rb.linearVelocity.y
-    //    );
-
-    //    TryConsumeJump();
-    //    ApplyJumpCut();
-    //    TickJumpBuffer();
-    //}
 
     private void UpdateCoyoteAndJumpLock(bool isGrounded)
     {
