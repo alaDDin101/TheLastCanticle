@@ -98,6 +98,10 @@ public class PlayerMovement : MonoBehaviour
     /// (for example while healing). Gravity still applies.
     /// </summary>
     public bool InputLocked { get; set; }
+    public float MoveSpeedMultiplier { get; set; } = 1f;
+    public bool JumpLocked { get; set; }
+
+
 
     private void Awake()
     {
@@ -267,7 +271,7 @@ public class PlayerMovement : MonoBehaviour
     }
     private bool TryStartLedgeHang(bool isGrounded, float horizontalInput)
     {
-        if (isGrounded || InputLocked || ledgeCooldownTimer > 0f)
+        if (isGrounded || InputLocked || JumpLocked || ledgeCooldownTimer > 0f)
         {
             return false;
         }
@@ -425,8 +429,8 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        if (isGrounded && !InputLocked && !IsOnLedge
-            && knockbackTimer <= 0f
+        if (isGrounded && !InputLocked && !JumpLocked && !IsOnLedge
+                    && knockbackTimer <= 0f
             && verticalInput < -0.5f && jumpBufferTimer > 0f
             && TryDropThrough())
         {
@@ -519,7 +523,7 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        float targetSpeed = horizontalInput * moveSpeed;
+        float targetSpeed = horizontalInput * moveSpeed * MoveSpeedMultiplier;
         float rampTime = horizontalInput != 0f
             ? accelerationTime
             : decelerationTime;
@@ -570,7 +574,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void TryConsumeJump()
     {
-        bool canJump = coyoteTimer > 0f;
+        bool canJump = coyoteTimer > 0f && !JumpLocked;
+        if (JumpLocked)
+        {
+            jumpBufferTimer = 0f;
+        }
         if (jumpBufferTimer <= 0f || !canJump)
         {
             return;

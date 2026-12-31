@@ -1,30 +1,22 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Placeholder resource + heal loop: landing a swing earns Resource, pressing Heal
-/// spends Resource to restore health over a short channel. The channel locks movement
-/// and attacking, and is cancelled (without refund) if the player is hurt.
-///
-/// Deliberately generic: names, numbers and feel are placeholders to be replaced by
-/// the real ability design (2.0). All values are tunable in the Inspector.
-/// </summary>
 [RequireComponent(typeof(PlayerHealth))]
 [RequireComponent(typeof(PlayerMovement))]
 [RequireComponent(typeof(PlayerAttack))]
 public class PlayerHeal : MonoBehaviour
 {
-    [Header("Resource")]
+    [Header("Recollection")]
     [SerializeField] private int maxResource = 100;
-    [Tooltip("Gained once per swing that lands a hit. Whiffs gain nothing.")]
     [SerializeField] private int resourcePerHit = 20;
 
-    [Header("Heal")]
+    [Header("Litany")]
     [SerializeField] private int healCost = 50;
     [SerializeField] private int healAmount = 1;
-    [SerializeField] private float channelDuration = 1f;
+    [SerializeField] private float drainPerSecond = 50f;
+    [SerializeField] private float slowWalkMultiplier = 0.4f;
 
-    [Header("Feedback (placeholder text, replaced by the HUD later)")]
+    [Header("Feedback")]
     [SerializeField] private float feedbackDuration = 1.2f;
 
     private PlayerHealth health;
@@ -32,21 +24,23 @@ public class PlayerHeal : MonoBehaviour
     private PlayerAttack attack;
     private PlayerInput playerInput;
     private InputAction healAction;
-    private bool healPressed;
-    private float channelTimer;
+    private InputAction jumpAction;
+    private InputAction attackAction;
+    private float resource;
+    private float chantProgress;
     private string feedbackText = string.Empty;
     private float feedbackTimer;
     private GUIStyle feedbackStyle;
     private Camera feedbackCamera;
 
     public int MaxResource => maxResource;
-    public int Resource { get; private set; }
+    public int Resource => Mathf.FloorToInt(resource);
     public int HealCost => healCost;
     public bool IsChanneling { get; private set; }
+    public bool IsChanting => IsChanneling;
     public int HealsCompleted { get; private set; }
     public int HealsCancelled { get; private set; }
     public string LastFeedback => feedbackText;
-
     public event System.Action<int, int> ResourceChanged;
 
     private void Awake()
@@ -63,7 +57,7 @@ public class PlayerHeal : MonoBehaviour
         health.Damaged += OnDamaged;
         health.Died += OnDied;
         health.Respawned += OnRespawned;
-        CacheHealAction();
+        CacheActions();
     }
 
     private void OnDisable()
@@ -72,142 +66,109 @@ public class PlayerHeal : MonoBehaviour
         health.Damaged -= OnDamaged;
         health.Died -= OnDied;
         health.Respawned -= OnRespawned;
-        CancelChannel(false);
-    }
-
-    public void OnHeal(InputValue value)
-    {
-        if (value.isPressed)
-        {
-            healPressed = true;
-        }
+        StopChant(false);
     }
 
     private void Update()
     {
-        CacheHealAction();
-        if (healAction != null && healAction.WasPressedThisFrame())
+        CacheActions();
+        if (feedbackTimer > 0f) feedbackTimer -= Time.deltaTime;
+        if (!IsChanneling)
         {
-            healPressed = true;
+            if (healAction != null && healAction.WasPressedThisFrame())
+                TryStartChant();
+            return;
         }
-
-        if (feedbackTimer > 0f)
+        bool cancelPressed =
+            (jumpAction != null && jumpAction.WasPressedThisFrame())
+            || (attackAction != null && attackAction.WasPressedThisFrame());
+        if (health.IsDead || healAction == null || !healAction.IsPressed()
+            || cancelPressed || movement.IsOnLedge || !movement.IsGrounded())
         {
-            feedbackTimer -= Time.deltaTime;
+            StopChant(true);
+            return;
         }
-
-        if (healPressed)
-        {
-            healPressed = false;
-            TryStartHeal();
-        }
-
-        if (IsChanneling)
-        {
-            channelTimer -= Time.deltaTime;
-            if (channelTimer <= 0f)
-            {
-                CompleteHeal();
-            }
-        }
+        DrainChant(Time.deltaTime);
     }
 
     private void OnSwingHit()
     {
-        if (health.IsDead)
-        {
-            return;
-        }
-
-        SetResource(Resource + resourcePerHit);
+        if (!health.IsDead) SetResource(resource + resourcePerHit);
     }
 
-    private void TryStartHeal()
+    private void TryStartChant()
     {
-        // A press during an active channel is ignored: no restart, no queued second heal.
-        if (IsChanneling || health.IsDead)
+        if (health.IsDead || attack.IsAttacking) return;
+        if (movement.IsOnLedge || !movement.IsGrounded())
         {
+            ShowFeedback("Litany needs solid ground");
             return;
         }
-
-        // Never waste resource on a heal that cannot do anything.
         if (health.CurrentHealth >= health.MaxHealth)
         {
             ShowFeedback("Health full");
             return;
         }
-
-        if (Resource < healCost)
+        if (resource < healCost)
         {
-            ShowFeedback("Not enough resource");
+            ShowFeedback("Not enough Recollection");
             return;
         }
-
-        // Cost is paid up front, so an interrupted heal is not refunded.
-        SetResource(Resource - healCost);
         IsChanneling = true;
-        channelTimer = channelDuration;
-        movement.InputLocked = true;
+        chantProgress = 0f;
+        movement.MoveSpeedMultiplier = slowWalkMultiplier;
+        movement.JumpLocked = true;
         attack.InputLocked = true;
-        ShowFeedback("Healing...", channelDuration);
+        ShowFeedback("Chanting Litany...", 10f);
     }
 
-    private void CompleteHeal()
+    private void DrainChant(float deltaTime)
     {
-        IsChanneling = false;
-        movement.InputLocked = false;
-        attack.InputLocked = false;
+        float remaining = healCost - chantProgress;
+        float drain = Mathf.Min(drainPerSecond * deltaTime, resource, remaining);
+        if (drain <= 0f)
+        {
+            StopChant(true);
+            return;
+        }
+        chantProgress += drain;
+        SetResource(resource - drain);
+        if (chantProgress < healCost - 0.001f) return;
+        chantProgress = 0f;
         HealsCompleted++;
         health.Heal(healAmount);
-        ShowFeedback("Healed");
+        ShowFeedback("Healed", 10f);
+        if (health.CurrentHealth >= health.MaxHealth || resource < healCost)
+        {
+            StopChant(false);
+            ShowFeedback("Healed");
+        }
     }
 
-    private void CancelChannel(bool showMessage)
+    private void StopChant(bool cancelled)
     {
-        if (!IsChanneling)
-        {
-            return;
-        }
-
+        if (!IsChanneling) return;
         IsChanneling = false;
-        channelTimer = 0f;
-        movement.InputLocked = false;
+        chantProgress = 0f;
+        movement.MoveSpeedMultiplier = 1f;
+        movement.JumpLocked = false;
         attack.InputLocked = false;
-        HealsCancelled++;
-
-        if (showMessage)
+        if (cancelled)
         {
-            ShowFeedback("Heal interrupted");
+            HealsCancelled++;
+            ShowFeedback("Litany interrupted");
         }
     }
 
-    private void OnDamaged()
-    {
-        CancelChannel(true);
-    }
+    private void OnDamaged() { StopChant(true); }
+    private void OnDied() { StopChant(false); }
+    private void OnRespawned() { StopChant(false); }
 
-    private void OnDied()
+    private void SetResource(float value)
     {
-        CancelChannel(false);
-        SetResource(0);
-    }
-
-    private void OnRespawned()
-    {
-        CancelChannel(false);
-        SetResource(0);
-    }
-
-    private void SetResource(int value)
-    {
-        int clamped = Mathf.Clamp(value, 0, maxResource);
-        if (clamped == Resource)
-        {
-            return;
-        }
-
-        Resource = clamped;
-        ResourceChanged?.Invoke(Resource, maxResource);
+        int before = Resource;
+        resource = Mathf.Clamp(value, 0f, maxResource);
+        if (Resource != before) ResourceChanged?.Invoke(Resource, maxResource);
     }
 
     private void ShowFeedback(string text, float duration = -1f)
@@ -216,43 +177,21 @@ public class PlayerHeal : MonoBehaviour
         feedbackTimer = duration > 0f ? duration : feedbackDuration;
     }
 
-    private void CacheHealAction()
+    private void CacheActions()
     {
-        if (healAction != null)
-        {
-            return;
-        }
-
-        if (playerInput == null)
-        {
-            playerInput = GetComponent<PlayerInput>();
-        }
-
-        if (playerInput != null && playerInput.actions != null)
-        {
-            healAction = playerInput.actions.FindAction("Heal");
-        }
+        if (playerInput == null) playerInput = GetComponent<PlayerInput>();
+        if (playerInput == null || playerInput.actions == null) return;
+        healAction ??= playerInput.actions.FindAction("Heal");
+        jumpAction ??= playerInput.actions.FindAction("Jump");
+        attackAction ??= playerInput.actions.FindAction("Attack");
     }
 
     private void OnGUI()
     {
-        if (feedbackTimer <= 0f || string.IsNullOrEmpty(feedbackText) || health.IsDead)
-        {
-            return;
-        }
-
+        if (feedbackTimer <= 0f || string.IsNullOrEmpty(feedbackText) || health.IsDead) return;
         if (feedbackCamera == null)
-        {
-            // The Test Room camera is not tagged MainCamera, so fall back to any camera.
             feedbackCamera = Camera.main != null ? Camera.main : FindAnyObjectByType<Camera>();
-        }
-
-        Camera cam = feedbackCamera;
-        if (cam == null)
-        {
-            return;
-        }
-
+        if (feedbackCamera == null) return;
         if (feedbackStyle == null)
         {
             feedbackStyle = new GUIStyle(GUI.skin.label)
@@ -262,10 +201,8 @@ public class PlayerHeal : MonoBehaviour
                 fontStyle = FontStyle.Bold
             };
         }
-
-        Vector3 screen = cam.WorldToScreenPoint(transform.position + Vector3.up * 1.4f);
+        Vector3 screen = feedbackCamera.WorldToScreenPoint(transform.position + Vector3.up * 1.4f);
         Rect rect = new Rect(screen.x - 120f, Screen.height - screen.y - 14f, 240f, 28f);
-
         GUI.color = Color.black;
         GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), feedbackText, feedbackStyle);
         GUI.color = IsChanneling ? new Color(0.55f, 1f, 0.6f) : new Color(1f, 0.85f, 0.4f);
