@@ -55,6 +55,8 @@ public class PlayerMovement : MonoBehaviour
     private float ledgeHangTimer;
     private float recoilTimer;
     private float recoilVelocityX;
+    private float knockbackTimer;
+    private float knockbackVelocityX;
 
     private float defaultGravityScale;
     private PlayerHealth health;
@@ -136,6 +138,8 @@ public class PlayerMovement : MonoBehaviour
         StopLedgeHang();
         recoilTimer = 0f;
         recoilVelocityX = 0f;
+        knockbackTimer = 0f;
+        knockbackVelocityX = 0f;
         jumpBufferTimer = 0f;
         coyoteTimer = 0f;
         isJumping = false;
@@ -159,6 +163,8 @@ public class PlayerMovement : MonoBehaviour
         jumpLockUntilAirborne = true;
         recoilTimer = 0f;
         recoilVelocityX = 0f;
+        knockbackTimer = 0f;
+        knockbackVelocityX = 0f;
     }
     public void ApplyAttackRecoil(int direction, float speed, float duration)
     {
@@ -172,6 +178,21 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = new Vector2(recoilVelocityX, rb.linearVelocity.y);
     }
 
+    public void ApplyDamageKnockback(int direction, float speed, float upSpeed, float duration)
+    {
+        if (rb == null)
+        {
+            return;
+        }
+
+        StopLedgeHang();
+        knockbackVelocityX = direction * speed;
+        knockbackTimer = duration;
+        recoilTimer = 0f;
+        recoilVelocityX = 0f;
+        jumpBufferTimer = 0f;
+        rb.linearVelocity = new Vector2(knockbackVelocityX, upSpeed);
+    }
     /// <summary>
     /// Restores facing after a hazard recovery so look-ahead matches the
     /// last safe stand instead of the direction the player fell.
@@ -372,6 +393,8 @@ public class PlayerMovement : MonoBehaviour
             StopLedgeHang();
             recoilTimer = 0f;
             recoilVelocityX = 0f;
+            knockbackTimer = 0f;
+            knockbackVelocityX = 0f;
         }
 
         if (isLedgeClimbingUp)
@@ -417,6 +440,16 @@ public class PlayerMovement : MonoBehaviour
                 rb.linearVelocity = new Vector2(0f, -1f);
             }
 
+            TickJumpBuffer();
+            return;
+        }
+        if (knockbackTimer > 0f)
+        {
+            knockbackTimer = Mathf.Max(0f, knockbackTimer - Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector2(
+                knockbackVelocityX,
+                rb.linearVelocity.y
+            );
             TickJumpBuffer();
             return;
         }
