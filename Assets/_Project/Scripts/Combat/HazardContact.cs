@@ -7,10 +7,19 @@ using UnityEngine;
 /// </summary>
 public static class HazardContact
 {
-    public static void Apply(Collider2D other, int damage, Vector2? sourcePosition = null)
+    public static void Apply(Collider2D other, int damage, Vector2? sourcePosition = null, bool allowPogo = false)
     {
         if (other == null)
         {
+            return;
+        }
+        FirstEnemy enemy = other.GetComponentInParent<FirstEnemy>();
+        if (enemy != null)
+        {
+            enemy.TakeHazardDamage(
+                allowPogo,
+                sourcePosition ?? other.transform.position
+            );
             return;
         }
 
