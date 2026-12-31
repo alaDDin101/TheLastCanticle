@@ -7761,7 +7761,7 @@ GameObject:
   - component: {fileID: 1159304618}
   - component: {fileID: 1159304617}
   m_Layer: 0
-  m_Name: SpikeHazard1
+  m_Name: SpikeHazard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
