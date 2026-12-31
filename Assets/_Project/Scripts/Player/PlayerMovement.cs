@@ -41,6 +41,8 @@ public class PlayerMovement : MonoBehaviour
     private bool jumpLockUntilAirborne;
     private float coyoteTimer;
     private float jumpBufferTimer;
+    [Header("Drop Through")]
+    [SerializeField] private float dropThroughDuration = 0.25f;
     private Transform facingMarker;
     private SpriteRenderer bodyRenderer;
     private bool isLedgeHanging;
@@ -57,6 +59,9 @@ public class PlayerMovement : MonoBehaviour
     private float recoilVelocityX;
     private float knockbackTimer;
     private float knockbackVelocityX;
+    private Collider2D[] ownColliders;
+    private Collider2D ignoredPlatform;
+    private float dropThroughTimer;
 
     private float defaultGravityScale;
     private PlayerHealth health;
@@ -74,13 +79,20 @@ public class PlayerMovement : MonoBehaviour
             return false;
         }
 
-        return Physics2D.OverlapCircle(
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
             groundCheck.position,
             groundCheckRadius,
             groundLayer
         );
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i] != ignoredPlatform)
+            {
+                return true;
+            }
+        }
+        return false;
     }
-
     /// <summary>
     /// When true the player stands still: no horizontal movement, no turning, no jumping
     /// (for example while healing). Gravity still applies.
@@ -90,6 +102,8 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        ownColliders = GetComponentsInChildren<Collider2D>();
+
         defaultGravityScale = rb.gravityScale;
         health = GetComponent<PlayerHealth>();
         if (health != null)
@@ -121,6 +135,10 @@ public class PlayerMovement : MonoBehaviour
     {
         CacheJumpAction();
     }
+    private void OnDisable()
+    {
+        EndDropThrough();
+    }
     private void OnDestroy()
     {
         if (health != null)
@@ -135,6 +153,8 @@ public class PlayerMovement : MonoBehaviour
     /// </summary>
     public void ResetForRespawn()
     {
+        EndDropThrough();
+
         StopLedgeHang();
         recoilTimer = 0f;
         recoilVelocityX = 0f;
@@ -396,6 +416,23 @@ public class PlayerMovement : MonoBehaviour
             knockbackTimer = 0f;
             knockbackVelocityX = 0f;
         }
+        if (dropThroughTimer > 0f)
+        {
+            dropThroughTimer -= Time.fixedDeltaTime;
+            if (dropThroughTimer <= 0f)
+            {
+                EndDropThrough();
+            }
+        }
+
+        if (isGrounded && !InputLocked && !IsOnLedge
+            && knockbackTimer <= 0f
+            && verticalInput < -0.5f && jumpBufferTimer > 0f
+            && TryDropThrough())
+        {
+            TickJumpBuffer();
+            return;
+        }
 
         if (isLedgeClimbingUp)
         {
@@ -579,7 +616,69 @@ public class PlayerMovement : MonoBehaviour
             jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.fixedDeltaTime);
         }
     }
+    private bool TryDropThrough()
+    {
+        if (groundCheck == null || rb.linearVelocity.y > 0.5f)
+        {
+            return false;
+        }
 
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            groundCheck.position,
+            groundCheckRadius,
+            groundLayer
+        );
+        for (int i = 0; i < hits.Length; i++)
+        {
+            PlatformEffector2D effector =
+                hits[i].GetComponent<PlatformEffector2D>();
+            if (effector == null || !effector.useOneWay)
+            {
+                continue;
+            }
+            if (groundCheck.position.y < hits[i].bounds.max.y - 0.1f)
+            {
+                continue;
+            }
+
+            ignoredPlatform = hits[i];
+            dropThroughTimer = dropThroughDuration;
+            for (int j = 0; j < ownColliders.Length; j++)
+            {
+                if (!ownColliders[j].isTrigger)
+                {
+                    Physics2D.IgnoreCollision(
+                        ownColliders[j], ignoredPlatform, true);
+                }
+            }
+
+            jumpBufferTimer = 0f;
+            coyoteTimer = 0f;
+            jumpLockUntilAirborne = true;
+            ledgeCooldownTimer = Mathf.Max(
+                ledgeCooldownTimer, dropThroughDuration);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, -2f);
+            return true;
+        }
+        return false;
+    }
+
+    private void EndDropThrough()
+    {
+        if (ignoredPlatform != null && ownColliders != null)
+        {
+            for (int i = 0; i < ownColliders.Length; i++)
+            {
+                if (!ownColliders[i].isTrigger)
+                {
+                    Physics2D.IgnoreCollision(
+                        ownColliders[i], ignoredPlatform, false);
+                }
+            }
+        }
+        ignoredPlatform = null;
+        dropThroughTimer = 0f;
+    }
     private void SetFacing(int direction)
     {
         if (Facing == direction)
