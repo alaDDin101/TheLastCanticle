@@ -48,7 +48,8 @@ public class DamageZone : MonoBehaviour
                 Mathf.Max(0.85f, size.y + 0.35f),
                 5,
                 allowPogo ? HazardGreybox.PogoSpikeColor : HazardGreybox.SpikeColor,
-                allowPogo ? HazardGreybox.PogoSpikeBaseColor : HazardGreybox.SpikeBaseColor
+                allowPogo ? HazardGreybox.PogoSpikeBaseColor : HazardGreybox.SpikeBaseColor,
+                allowPogo
             );
     }
 

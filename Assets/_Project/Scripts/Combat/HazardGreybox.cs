@@ -68,7 +68,7 @@ public static class HazardGreybox
         return renderer;
     }
 
-    public static void BuildSpikeTeeth(Transform parent, float width, float height, int sortingOrder, Color toothColor, Color baseColor)
+    public static void BuildSpikeTeeth(Transform parent, float width, float height, int sortingOrder, Color toothColor, Color baseColor, bool allowPogo)
     {
         if (parent.Find("GreyboxSpikes") != null)
         {
@@ -82,28 +82,54 @@ public static class HazardGreybox
             root.transform,
             "SpikeBase",
             new Vector3(0f, -height * 0.42f, 0f),
-            new Vector3(width, height * 0.22f, 1f),
+            new Vector3(width, height * (allowPogo ? 0.3f : 0.16f), 1f),
             baseColor,
             sortingOrder
         );
 
-        int teeth = Mathf.Max(3, Mathf.RoundToInt(width / 0.38f));
+        int teeth = allowPogo
+            ? Mathf.Max(3, Mathf.RoundToInt(width / 0.55f))
+            : Mathf.Max(4, Mathf.RoundToInt(width / 0.28f));
         float startX = -width * 0.5f + width / (teeth * 2f);
         float step = width / teeth;
         for (int i = 0; i < teeth; i++)
         {
+            float toothX = startX + step * i;
+            float toothHeight = allowPogo
+                ? height * 0.62f
+                : height * (i % 2 == 0 ? 1.05f : 0.82f);
+
             GameObject tooth = new GameObject("SpikeTooth_" + i);
             tooth.transform.SetParent(root.transform, false);
-            tooth.transform.localPosition = new Vector3(startX + step * i, -height * 0.32f, 0f);
-            tooth.transform.localScale = new Vector3(step * 0.92f, height * 0.95f, 1f);
+            tooth.transform.localPosition = new Vector3(toothX, -height * 0.32f, 0f);
+            tooth.transform.localScale = new Vector3(
+                step * (allowPogo ? 0.95f : 0.55f),
+                toothHeight,
+                1f
+            );
+            if (!allowPogo)
+            {
+                tooth.transform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 7f : -7f);
+            }
 
             SpriteRenderer renderer = tooth.AddComponent<SpriteRenderer>();
             renderer.sprite = TriangleSprite();
             renderer.color = toothColor;
             renderer.sortingOrder = sortingOrder + 1;
+
+            if (allowPogo)
+            {
+                AddQuad(
+                    root.transform,
+                    "PogoCap_" + i,
+                    new Vector3(toothX, -height * 0.32f + toothHeight, 0f),
+                    new Vector3(step * 0.98f, 0.14f, 1f),
+                    Color.Lerp(toothColor, Color.white, 0.35f),
+                    sortingOrder + 2
+                );
+            }
         }
     }
-
     public static void BuildPitVisual(Transform parent, float width, float depth, int sortingOrder)
     {
         if (parent.Find("GreyboxPit") != null)
@@ -114,8 +140,6 @@ public static class HazardGreybox
         GameObject root = new GameObject("GreyboxPit");
         root.transform.SetParent(parent, false);
 
-        // Fill hangs down from the floor lip. The top of the quad sits on the
-        // visual origin so the black shape reads as a hole, not a slab on the floor.
         AddQuad(
             root.transform,
             "PitFill",
@@ -123,6 +147,14 @@ public static class HazardGreybox
             new Vector3(width, depth, 1f),
             PitFillColor,
             sortingOrder
+        );
+        AddQuad(
+            root.transform,
+            "PitInnerDark",
+            new Vector3(0f, -depth * 0.46f, 0f),
+            new Vector3(width * 0.82f, depth * 0.78f, 1f),
+            new Color(0.01f, 0.01f, 0.02f, 1f),
+            sortingOrder + 1
         );
 
         float rimWidth = 0.16f;
@@ -132,7 +164,7 @@ public static class HazardGreybox
             new Vector3(-width * 0.5f, -0.02f, 0f),
             new Vector3(rimWidth, 0.22f, 1f),
             PitRimColor,
-            sortingOrder + 1
+            sortingOrder + 2
         );
         AddQuad(
             root.transform,
@@ -140,7 +172,48 @@ public static class HazardGreybox
             new Vector3(width * 0.5f, -0.02f, 0f),
             new Vector3(rimWidth, 0.22f, 1f),
             PitRimColor,
-            sortingOrder + 1
+            sortingOrder + 2
         );
+
+        AddQuad(
+            root.transform,
+            "PitLipLeft",
+            new Vector3(-width * 0.5f - 0.22f, 0.03f, 0f),
+            new Vector3(0.55f, 0.12f, 1f),
+            PitRimColor,
+            sortingOrder + 2
+        );
+        AddQuad(
+            root.transform,
+            "PitLipRight",
+            new Vector3(width * 0.5f + 0.22f, 0.03f, 0f),
+            new Vector3(0.55f, 0.12f, 1f),
+            PitRimColor,
+            sortingOrder + 2
+        );
+
+        int chevrons = Mathf.Max(2, Mathf.RoundToInt(width / 0.8f));
+        float chevronStep = width / chevrons;
+        for (int i = 0; i < chevrons; i++)
+        {
+            GameObject chevron = new GameObject("PitChevron_" + i);
+            chevron.transform.SetParent(root.transform, false);
+            chevron.transform.localPosition = new Vector3(
+                -width * 0.5f + chevronStep * (i + 0.5f),
+                -0.18f,
+                0f
+            );
+            chevron.transform.localScale = new Vector3(0.34f, 0.34f, 1f);
+            chevron.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+
+            SpriteRenderer renderer = chevron.AddComponent<SpriteRenderer>();
+            renderer.sprite = TriangleSprite();
+            renderer.color = PitRimColor;
+            renderer.sortingOrder = sortingOrder + 3;
+        }
+
+        AddQuad(root.transform, "PitEmber_0", new Vector3(-width * 0.28f, -depth * 0.72f, 0f), new Vector3(0.1f, 0.1f, 1f), PitRimColor, sortingOrder + 3);
+        AddQuad(root.transform, "PitEmber_1", new Vector3(width * 0.12f, -depth * 0.84f, 0f), new Vector3(0.08f, 0.08f, 1f), PitRimColor, sortingOrder + 3);
+        AddQuad(root.transform, "PitEmber_2", new Vector3(width * 0.32f, -depth * 0.62f, 0f), new Vector3(0.07f, 0.07f, 1f), PitRimColor, sortingOrder + 3);
     }
 }

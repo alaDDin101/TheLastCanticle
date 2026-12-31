@@ -222,7 +222,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 5
+  orthographic size: 6.5
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -502,6 +502,11 @@ MonoBehaviour:
   downHitboxSize: {x: 1.2, y: 0.95}
   downHitboxOffset: 0.85
   pogoBounceVelocity: 11.5
+  hitstopDuration: 0.05
+  hitstopTimeScale: 0.05
+  recoilSpeed: 2.5
+  recoilDuration: 0.08
+  attackBufferTime: 0.15
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -522,6 +527,10 @@ MonoBehaviour:
   blinkInterval: 0.08
   blinkAlpha: 0.25
   respawnDelay: 0.6
+  respawnGraceDuration: 1.5
+  knockbackSpeed: 4
+  knockbackUpSpeed: 2
+  knockbackDuration: 0.15
   debugHitKey: 1
 --- !u!114 &201028406
 MonoBehaviour:
