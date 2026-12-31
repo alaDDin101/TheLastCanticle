@@ -24,6 +24,8 @@ public class DummyTarget : MonoBehaviour
 
     /// <summary>Visual multiplier on the hit shake. 1 keeps the default shake.</summary>
     public float ShakeScale { get; set; } = 1f;
+    public bool ExternalMovement { get; set; }
+
 
     /// <summary>Raised with the attacker's facing for each registered hit. Visual feedback only.</summary>
     public event System.Action<int> HitLanded;
@@ -91,11 +93,14 @@ public class DummyTarget : MonoBehaviour
             float fade = Mathf.Clamp01(shakeTimer / shakeDuration);
             float offsetX = Mathf.Sin(Time.time * 70f) * shakeAmount * ShakeScale * fade;
             float knockback = knockbackDistance * fade * lastHitFacing;
-            transform.position = restPosition + new Vector3(offsetX + knockback, 0f, 0f);
-
-            if (shakeTimer <= 0f)
+            if (!ExternalMovement)
             {
-                transform.position = restPosition;
+                transform.position = restPosition + new Vector3(offsetX + knockback, 0f, 0f);
+
+                if (shakeTimer <= 0f)
+                {
+                    transform.position = restPosition;
+                }
             }
         }
     }
