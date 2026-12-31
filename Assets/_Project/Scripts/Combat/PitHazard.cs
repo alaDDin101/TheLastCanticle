@@ -42,7 +42,7 @@ public class PitHazard : MonoBehaviour
         int count = zoneCollider.Overlap(filter, overlaps);
         for (int i = 0; i < count; i++)
         {
-            HazardContact.Apply(overlaps[i], damage);
+            HazardContact.Apply(overlaps[i], damage, transform.position);
         }
     }
 }

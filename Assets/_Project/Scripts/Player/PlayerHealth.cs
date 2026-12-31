@@ -16,6 +16,10 @@ public class PlayerHealth : MonoBehaviour
 
     [Header("Death / Respawn")]
     [SerializeField] private float respawnDelay = 0.6f;
+    [SerializeField] private float respawnGraceDuration = 1.5f;
+    [SerializeField] private float knockbackSpeed = 4f;
+    [SerializeField] private float knockbackUpSpeed = 2f;
+    [SerializeField] private float knockbackDuration = 0.15f;
 
     [Header("Debug")]
     [Tooltip("Placeholder damage source for testing: press H to take one hit.")]
@@ -83,11 +87,12 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Reduces health by <paramref name="amount"/>. Returns true if the hit landed.
-    /// Ignored while invincible or dead, so a single touch cannot drain all health.
-    /// </summary>
     public bool TakeDamage(int amount)
+    {
+        return TakeDamage(amount, null);
+    }
+
+    public bool TakeDamage(int amount, Vector2? sourcePosition)
     {
         if (amount <= 0 || isDead || IsInvincible)
         {
@@ -106,6 +111,16 @@ public class PlayerHealth : MonoBehaviour
         else
         {
             invincibilityTimer = invincibilityDuration;
+
+            int knockbackDirection = sourcePosition.HasValue
+                ? (transform.position.x >= sourcePosition.Value.x ? 1 : -1)
+                : -movement.Facing;
+            movement.ApplyDamageKnockback(
+                knockbackDirection,
+                knockbackSpeed,
+                knockbackUpSpeed,
+                knockbackDuration
+            );
         }
 
         return true;
@@ -163,7 +178,7 @@ public class PlayerHealth : MonoBehaviour
         rb.simulated = true;
 
         CurrentHealth = maxHealth;
-        invincibilityTimer = 0f;
+        invincibilityTimer = respawnGraceDuration;
         isDead = false;
         RespawnCount++;
 

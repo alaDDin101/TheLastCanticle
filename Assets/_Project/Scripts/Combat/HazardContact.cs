@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public static class HazardContact
 {
-    public static void Apply(Collider2D other, int damage)
+    public static void Apply(Collider2D other, int damage, Vector2? sourcePosition = null)
     {
         if (other == null)
         {
@@ -31,7 +31,7 @@ public static class HazardContact
             return;
         }
 
-        health.TakeDamage(damage);
+        health.TakeDamage(damage, sourcePosition);
         if (health.IsDead)
         {
             return;
