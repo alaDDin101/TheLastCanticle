@@ -29,6 +29,7 @@ public class PlayerAttack : MonoBehaviour
     private int swingFacing = 1;
     private bool swingHasHit;
     private bool swingIsDown;
+    private bool swingIsUp;
     private bool pogoApplied;
     private float attackBufferTimer;
     private float hitstopTimer;
@@ -39,10 +40,10 @@ public class PlayerAttack : MonoBehaviour
 
     /// <summary>When true, attack presses are ignored (for example while healing).</summary>
     public bool InputLocked { get; set; }
+    public bool ScourgeOwned { get; set; }
 
     /// <summary>Raised at most once per swing, the first time that swing lands a hit.</summary>
-    public event System.Action SwingHit;
-
+    public event System.Action<int> SwingHit;
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();
@@ -123,6 +124,11 @@ public class PlayerAttack : MonoBehaviour
     }
     private bool TryStartSwing()
     {
+        if (!ScourgeOwned)
+        {
+            attackBufferTimer = 0f;
+            return false;
+        }
         if (cooldownTimer > 0f)
         {
             return false;
@@ -133,8 +139,9 @@ public class PlayerAttack : MonoBehaviour
         // Lock facing for the whole swing so turning mid-swing cannot flip the hitbox.
         swingFacing = movement.Facing;
         swingIsDown = !movement.IsGrounded()
-                        && !movement.IsOnLedge
-                        && movement.MoveInput.y < -0.5f;
+                && !movement.IsOnLedge
+                && movement.MoveInput.y < -0.5f;
+        swingIsUp = !swingIsDown && movement.MoveInput.y > 0.5f;
         pogoApplied = false;
         swingHasHit = false;
         cooldownTimer = attackCooldown;
@@ -164,7 +171,7 @@ public class PlayerAttack : MonoBehaviour
                     swingHasHit = true;
                     if (dummy.GrantsResource)
                     {
-                        SwingHit?.Invoke();
+                        SwingHit?.Invoke(swingIsDown ? 10 : 20);
                     }
 
                     if (!swingIsDown)
@@ -238,12 +245,19 @@ public class PlayerAttack : MonoBehaviour
             return (Vector2)transform.position + new Vector2(0f, -downHitboxOffset);
         }
 
+        if (swingIsUp)
+        {
+            return (Vector2)transform.position + new Vector2(0f, 0.95f);
+        }
+
         return (Vector2)transform.position + new Vector2(hitboxOffset * swingFacing, 0f);
     }
 
     private Vector2 GetHitboxSize()
     {
-        return swingIsDown ? downHitboxSize : hitboxSize;
+        if (swingIsDown) return downHitboxSize;
+        if (swingIsUp) return new Vector2(1.2f, 0.95f);
+        return hitboxSize;
     }
     private void CacheAttackAction()
     {
