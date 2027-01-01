@@ -22,5 +22,8 @@ public class GameSettings
         sfxVolume = Mathf.Clamp01(sfxVolume);
         ambienceVolume = Mathf.Clamp01(ambienceVolume);
         uiVolume = Mathf.Clamp01(uiVolume);
+        if (language != "ar") language = "en";
+            textScale = Mathf.Clamp(textScale, 1f, 1.25f);
     }
+
 }
