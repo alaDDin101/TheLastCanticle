@@ -1,0 +1,30 @@
+﻿using System;
+using UnityEngine;
+
+[Serializable]
+public class GameSaveData
+{
+    public int version = 1;
+    public string checkpointId = "testRoom_start";
+    public float checkpointX = -16f;
+    public float checkpointY = -6.62f;
+    public int currency;
+    public int recollection;
+    public bool scourgeOwned;
+    public bool litanyUnlocked = true;
+    public bool beatificUnlocked;
+    public bool sprintUnlocked;
+    public bool wallJumpUnlocked;
+    public bool memory1Accepted;
+    public bool memory1Rejected;
+
+    public Vector3 CheckpointPosition =>
+        new Vector3(checkpointX, checkpointY, 0f);
+
+    public void SetCheckpoint(string id, Vector3 position)
+    {
+        checkpointId = id;
+        checkpointX = position.x;
+        checkpointY = position.y;
+    }
+}
