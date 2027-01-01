@@ -28,6 +28,9 @@ public class GameSaveData
     public Vector3 CheckpointPosition =>
         new Vector3(checkpointX, checkpointY, 0f);
 
+    public bool HasRestedCheckpoint =>
+        !string.IsNullOrEmpty(checkpointId) && checkpointId != "testRoom_start";
+
     public void SetCheckpoint(string id, Vector3 position)
     {
         checkpointId = id;

@@ -16,12 +16,15 @@ public class PlayerSaveSync : MonoBehaviour
         heal = GetComponent<PlayerHeal>();
         attack = GetComponent<PlayerAttack>();
         GameSaveData save = SaveService.Load(SaveService.ActiveSlot);
-        health.SetRespawnPoint(save.CheckpointPosition);
-        transform.position = save.CheckpointPosition;
+        Vector3 spawn = save.HasRestedCheckpoint
+            ? save.CheckpointPosition
+            : transform.position;
+        health.SetRespawnPoint(spawn);
+        transform.position = spawn;
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
-            rb.position = save.CheckpointPosition;
+            rb.position = spawn;
             rb.linearVelocity = Vector2.zero;
         }
         movement.BeatificUnlocked = save.beatificUnlocked;
