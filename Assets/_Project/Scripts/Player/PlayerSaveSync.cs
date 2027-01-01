@@ -8,13 +8,13 @@ public class PlayerSaveSync : MonoBehaviour
     private PlayerHealth health;
     private PlayerMovement movement;
     private PlayerHeal heal;
-
+    private PlayerAttack attack;
     private void Awake()
     {
         health = GetComponent<PlayerHealth>();
         movement = GetComponent<PlayerMovement>();
         heal = GetComponent<PlayerHeal>();
-
+        attack = GetComponent<PlayerAttack>();
         GameSaveData save = SaveService.Load(SaveService.ActiveSlot);
         health.SetRespawnPoint(save.CheckpointPosition);
         transform.position = save.CheckpointPosition;
@@ -25,7 +25,7 @@ public class PlayerSaveSync : MonoBehaviour
             rb.linearVelocity = Vector2.zero;
         }
         movement.BeatificUnlocked = save.beatificUnlocked;
-        heal.RestoreRecollection(save.recollection);
+        if (attack != null) attack.ScourgeOwned = save.scourgeOwned; heal.RestoreRecollection(save.recollection);
     }
 
     private void OnEnable()
@@ -63,7 +63,7 @@ public class PlayerSaveSync : MonoBehaviour
         GameSaveData save = SaveService.Current;
         save.recollection = heal.Resource;
         save.beatificUnlocked = movement.BeatificUnlocked;
-        save.sprintUnlocked = false;
+        save.scourgeOwned = attack != null && attack.ScourgeOwned; save.sprintUnlocked = false;
         save.wallJumpUnlocked = false;
     }
 

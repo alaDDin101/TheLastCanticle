@@ -95,9 +95,14 @@ public class PlayerHeal : MonoBehaviour
         DrainChant(Time.deltaTime);
     }
 
-    private void OnSwingHit()
+    private void OnSwingHit(int amount)
     {
-        if (!health.IsDead) SetResource(resource + resourcePerHit);
+        if (!health.IsDead) SetResource(resource + amount);
+    }
+
+    public void AddRecollection(int amount)
+    {
+        SetResource(resource + amount);
     }
 
     private void TryStartChant()
