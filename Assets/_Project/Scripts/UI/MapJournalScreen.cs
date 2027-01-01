@@ -170,7 +170,9 @@ public class MapJournalScreen : MonoBehaviour
         y += 90f;
         string memory = save.memory1Accepted ? "accepted" :
             save.memory1Rejected ? "rejected" : "undecided";
-        GUI.Label(new Rect(x, y, w, 120f),
-            $"Journal\nMemory 1: {memory}\nNPC wishes: none yet\nNo quest markers — explore and remember.");
+        string quest = save.dummyQuestState == 2 ? "complete" :
+        save.dummyQuestState == 1 ? "active" : "not started";
+            GUI.Label(new Rect(x, y, w, 120f),
+                $"Journal\nMemory 1: {memory}\nDummy NPC wish: {quest}\nNo quest markers — explore and remember.");
     }
 }
