@@ -34,4 +34,7 @@ public class GameSaveData
         checkpointX = position.x;
         checkpointY = position.y;
     }
+    public bool dummyTalismanOwned;
+    public bool healthUpgradeOwned;
+    public int lastCurrencyLost;
 }
