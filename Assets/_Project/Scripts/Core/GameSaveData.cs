@@ -17,7 +17,12 @@ public class GameSaveData
     public bool wallJumpUnlocked;
     public bool memory1Accepted;
     public bool memory1Rejected;
-
+    public string visitedZones = "";
+    public bool hasPin;
+    public float pinX;
+    public float pinY;
+    public int talismanSlots = 2;
+    public bool dummyTalismanEquipped;
     public Vector3 CheckpointPosition =>
         new Vector3(checkpointX, checkpointY, 0f);
 
