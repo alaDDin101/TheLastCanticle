@@ -10,6 +10,8 @@ public class GameSettings
     public float sfxVolume = 1f;
     public float ambienceVolume = 0.8f;
     public float uiVolume = 1f;
+    public bool fullscreen = true;
+    public bool vsync = true;
 
     public void ClampValues()
     {

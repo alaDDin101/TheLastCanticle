@@ -156,6 +156,11 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    public void ClearJumpBuffer()
+    {
+        jumpBufferTimer = 0f;
+        jumpCutRequested = false;
+    }
     /// <summary>
     /// Clears jump/coyote state so input buffered while control was off
     /// (for example during death) cannot fire on respawn.
