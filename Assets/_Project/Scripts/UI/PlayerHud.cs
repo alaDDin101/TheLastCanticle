@@ -44,6 +44,7 @@ public class PlayerHud : MonoBehaviour
     private Image barFillImage;
     private RectTransform costTick;
     private Text resourceText;
+    private Text currencyText;
     private Font font;
     private float shownFraction;
     private int lastHealth = -1;
@@ -96,7 +97,10 @@ public class PlayerHud : MonoBehaviour
             target,
             Time.unscaledDeltaTime * barSmoothing * Mathf.Max(0.15f, Mathf.Abs(target - shownFraction) * 3f));
         ApplyBar();
-
+        if (currencyText != null)
+        {
+            currencyText.text = "Currency  " + SaveService.Current.currency;
+        }
         for (int i = 0; i < hearts.Length; i++)
         {
             if (heartPunch[i] > 0f)
@@ -205,7 +209,7 @@ public class PlayerHud : MonoBehaviour
         float rowWidth = 30f + 10f + barWidth + 12f + 96f;
         float contentWidth = Mathf.Max(heartsWidth, rowWidth);
         float panelWidth = padding * 2f + contentWidth;
-        float panelHeight = padding * 2f + heartSize + 14f + 30f;
+        float panelHeight = padding * 2f + heartSize + 14f + 30f + 34f;
 
         RectTransform frame = NewRect("Frame", canvasObject.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(margin.x, -margin.y), new Vector2(panelWidth + 6f, panelHeight + 6f));
@@ -263,6 +267,17 @@ public class PlayerHud : MonoBehaviour
         Outline outline = textRect.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
         outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+        RectTransform currencyRect = NewRect("CurrencyText", panel,
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(padding, rowY - 34f), new Vector2(260f, 30f));
+        currencyText = currencyRect.gameObject.AddComponent<Text>();
+        currencyText.font = font;
+        currencyText.fontSize = 22;
+        currencyText.fontStyle = FontStyle.Bold;
+        currencyText.alignment = TextAnchor.MiddleLeft;
+        currencyText.color = textColor;
+        currencyText.text = "Currency  0";
     }
 
     private void RebuildHearts(int count)
