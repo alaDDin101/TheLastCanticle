@@ -12,7 +12,9 @@ public class GameSettings
     public float uiVolume = 1f;
     public bool fullscreen = true;
     public bool vsync = true;
-
+    public string language = "en";
+    public float textScale = 1f;
+    public bool subtitles = true;
     public void ClampValues()
     {
         masterVolume = Mathf.Clamp01(masterVolume);
