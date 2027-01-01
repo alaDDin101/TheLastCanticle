@@ -108,7 +108,18 @@ public class FirstEnemy : MonoBehaviour
     {
         TakeDamage(amount, true);
     }
+    public void ApplyStun(float duration)
+    {
+        if (!IsAlive || staggerImmunityTimer > 0f)
+        {
+            return;
+        }
 
+        staggerTimer = duration;
+        staggerImmunityTimer = duration + staggerImmunityDuration;
+        state = State.Chase;
+        ResetVisuals();
+    }
     private void TakeDamage(int amount, bool canStagger)
     {
         if (!IsAlive || amount <= 0)

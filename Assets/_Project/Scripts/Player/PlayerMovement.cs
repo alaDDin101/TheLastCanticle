@@ -25,6 +25,11 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float coyoteTime = 0.1f;
     [SerializeField] private float jumpBufferTime = 0.1f;
 
+    [Header("Beatific Step")]
+    [SerializeField] private float beatificJumpVelocity = 12.5f;
+    public bool BeatificUnlocked { get; set; }
+    private bool beatificUsed;
+
     [Header("Ground Detection")]
     [SerializeField] private Transform groundCheck;
     [SerializeField] private LayerMask groundLayer;
@@ -170,6 +175,7 @@ public class PlayerMovement : MonoBehaviour
         jumpCutApplied = false;
         jumpCutRequested = false;
         jumpLockUntilAirborne = false;
+        beatificUsed = false;
     }
     public void ApplyPogoBounce(float bounceVelocity)
     {
@@ -565,6 +571,7 @@ public class PlayerMovement : MonoBehaviour
             coyoteTimer = coyoteTime;
             isJumping = false;
             jumpCutApplied = false;
+            beatificUsed = false;
         }
         else
         {
@@ -574,20 +581,33 @@ public class PlayerMovement : MonoBehaviour
 
     private void TryConsumeJump()
     {
-        bool canJump = coyoteTimer > 0f && !JumpLocked;
         if (JumpLocked)
         {
             jumpBufferTimer = 0f;
+            return;
         }
-        if (jumpBufferTimer <= 0f || !canJump)
+        if (jumpBufferTimer <= 0f)
+        {
+            return;
+        }
+
+        bool groundJump = coyoteTimer > 0f;
+        bool beatificJump = !groundJump && BeatificUnlocked && !beatificUsed;
+        if (!groundJump && !beatificJump)
         {
             return;
         }
 
         rb.linearVelocity = new Vector2(
             rb.linearVelocity.x,
-            jumpVelocity
+            groundJump ? jumpVelocity : beatificJumpVelocity
         );
+
+        if (beatificJump)
+        {
+            beatificUsed = true;
+            GlyphSlab.Spawn(rb.position + Vector2.down * 0.65f);
+        }
 
         jumpBufferTimer = 0f;
         coyoteTimer = 0f;
