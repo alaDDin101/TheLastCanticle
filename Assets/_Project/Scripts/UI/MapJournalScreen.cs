@@ -175,6 +175,6 @@ public class MapJournalScreen : MonoBehaviour
         string quest = save.dummyQuestState == 2 ? "complete" :
         save.dummyQuestState == 1 ? "active" : "not started";
             GUI.Label(new Rect(x, y, w, 120f),
-                $"Journal\nMemory 1: {memory}\nDummy NPC wish: {quest}\nNo quest markers — explore and remember.");
+                $"Journal\nMemory 1: {memory}\nDummy NPC wish: {quest}\n{Loc.Get("arabic_test")}\nNo quest markers — explore and remember.");
     }
 }
