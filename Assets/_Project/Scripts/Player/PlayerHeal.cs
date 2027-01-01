@@ -36,6 +36,10 @@ public class PlayerHeal : MonoBehaviour
     public int MaxResource => maxResource;
     public int Resource => Mathf.FloorToInt(resource);
     public int HealCost => healCost;
+    public void RestoreRecollection(int value)
+    {
+        SetResource(value);
+    }
     public bool IsChanneling { get; private set; }
     public bool IsChanting => IsChanneling;
     public int HealsCompleted { get; private set; }

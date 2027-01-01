@@ -1,0 +1,79 @@
+﻿using UnityEngine;
+
+[RequireComponent(typeof(PlayerHealth))]
+[RequireComponent(typeof(PlayerMovement))]
+[RequireComponent(typeof(PlayerHeal))]
+public class PlayerSaveSync : MonoBehaviour
+{
+    private PlayerHealth health;
+    private PlayerMovement movement;
+    private PlayerHeal heal;
+
+    private void Awake()
+    {
+        health = GetComponent<PlayerHealth>();
+        movement = GetComponent<PlayerMovement>();
+        heal = GetComponent<PlayerHeal>();
+
+        GameSaveData save = SaveService.Load(SaveService.ActiveSlot);
+        health.SetRespawnPoint(save.CheckpointPosition);
+        transform.position = save.CheckpointPosition;
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.position = save.CheckpointPosition;
+            rb.linearVelocity = Vector2.zero;
+        }
+        movement.BeatificUnlocked = save.beatificUnlocked;
+        heal.RestoreRecollection(save.recollection);
+    }
+
+    private void OnEnable()
+    {
+        health.Died += OnDied;
+    }
+
+    private void OnDisable()
+    {
+        health.Died -= OnDied;
+    }
+
+    public void RestAtCheckpoint(string checkpointId, Vector3 position)
+    {
+        GameSaveData save = SaveService.Current;
+        save.SetCheckpoint(checkpointId, position);
+        health.SetRespawnPoint(position);
+        health.Heal(health.MaxHealth);
+        SyncToSave();
+        SaveService.Save();
+        ResetEnemies();
+    }
+
+    private void OnDied()
+    {
+        GameSaveData save = SaveService.Current;
+        save.currency = 0;
+        SyncToSave();
+        SaveService.Save();
+        ResetEnemies();
+    }
+
+    private void SyncToSave()
+    {
+        GameSaveData save = SaveService.Current;
+        save.recollection = heal.Resource;
+        save.beatificUnlocked = movement.BeatificUnlocked;
+        save.sprintUnlocked = false;
+        save.wallJumpUnlocked = false;
+    }
+
+    private void ResetEnemies()
+    {
+        FirstEnemy[] enemies = FindObjectsByType<FirstEnemy>(
+            FindObjectsSortMode.None);
+        foreach (FirstEnemy enemy in enemies)
+        {
+            enemy.ResetEnemy();
+        }
+    }
+}
