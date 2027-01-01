@@ -52,8 +52,8 @@ public class PlayerSaveSync : MonoBehaviour
     private void OnDied()
     {
         GameSaveData save = SaveService.Current;
-        save.currency = 0;
-        SyncToSave();
+        save.lastCurrencyLost = save.currency;
+        save.currency = 0; SyncToSave();
         SaveService.Save();
         ResetEnemies();
     }

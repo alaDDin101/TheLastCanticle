@@ -165,6 +165,8 @@ public class FirstEnemy : MonoBehaviour
     {
         PlayerHeal heal = FindAnyObjectByType<PlayerHeal>();
         if (heal != null) heal.AddRecollection(20);
+        SaveService.Current.currency += 30;
+        SaveService.Save();
         respawnTimer = respawnDelay;
         bodyCollider.enabled = false;
         ResetVisuals();

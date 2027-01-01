@@ -157,11 +157,13 @@ public class MapJournalScreen : MonoBehaviour
                 ? "Dummy Talisman: EQUIPPED (downside placeholder)"
                 : "Dummy Talisman: not equipped");
         y += 50f;
-        GUI.enabled = nearCheckpoint;
+        GUI.enabled = nearCheckpoint && save.dummyTalismanOwned;
         if (GUI.Button(new Rect(x, y, w, 48f),
-            nearCheckpoint
-                ? (save.dummyTalismanEquipped ? "Unequip" : "Equip")
-                : "Equip locked — rest point only"))
+            !save.dummyTalismanOwned
+                ? "Dummy Talisman not owned — buy at shop"
+                : nearCheckpoint
+                    ? (save.dummyTalismanEquipped ? "Unequip" : "Equip")
+                    : "Equip locked — rest point only"))
         {
             save.dummyTalismanEquipped = !save.dummyTalismanEquipped;
             SaveService.Save();
