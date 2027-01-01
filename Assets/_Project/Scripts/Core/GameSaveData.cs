@@ -23,6 +23,8 @@ public class GameSaveData
     public float pinY;
     public int talismanSlots = 2;
     public bool dummyTalismanEquipped;
+    public bool dummyNpcMet;
+    public int dummyQuestState;
     public Vector3 CheckpointPosition =>
         new Vector3(checkpointX, checkpointY, 0f);
 
